@@ -1,0 +1,3 @@
+data/*  # Data folder (size too large)
+.venv/*
+*.csv
