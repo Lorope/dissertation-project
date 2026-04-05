@@ -1,5 +1,8 @@
 data/*  # Data folder (size too large)
 .venv/*
-*.csv
-*.xlsx
+**.csv
+**.xlsx
+**.dcm
 dataset/*
+**.DS_Store
+LICENSE
