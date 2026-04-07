@@ -10,6 +10,15 @@ dependencies = [
     "numpy>=2.4.4",
     "pandas>=3.0.2",
     "pip>=26.0.1",
+    "polars>=1.39.3",
+    "pyarrow>=23.0.1",
     "pydantic>=2.12.5",
     "pydicom>=3.0.2",
+    "tqdm>=4.67.3",
 ]
+
+[project.scripts]
+dissertation_project = "dissertation_project:main"
+
+[tool.uv]
+package=true
