@@ -22,3 +22,8 @@ dissertation_project = "dissertation_project:main"
 
 [tool.uv]
 package=true
+
+[dependency-groups]
+dev = [
+    "nb-clean>=4.0.1",
+]
