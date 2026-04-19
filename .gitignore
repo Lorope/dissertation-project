@@ -1,8 +1,19 @@
-data/**  # Data folder (size too large)
-.venv/*
+.py[cod]
+__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.pdm-python
+.venv/
+.DS_Store
+
+# files
+**.db
 **.csv
-**.xlsx
+**.parquet
 **.dcm
-dataset/*
-**.DS_Store
+**.json
+**.txt
+**.xlsx
 LICENSE
