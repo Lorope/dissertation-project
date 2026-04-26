@@ -14,6 +14,7 @@ dependencies = [
     "pyarrow>=23.0.1",
     "pydantic>=2.12.5",
     "pydicom>=3.0.2",
+    "pyradiomics",
     "tqdm>=4.67.3",
 ]
 
@@ -22,6 +23,9 @@ dissertation_project = "dissertation_project.main:main"
 
 [tool.uv]
 package=true
+
+[tool.uv.sources]
+pyradiomics = { git = "https://github.com/AIM-Harvard/pyradiomics.git", rev = "8ed5793" }
 
 [build-system]
 requires = ["uv_build>=0.9.15,<0.10.0"]
