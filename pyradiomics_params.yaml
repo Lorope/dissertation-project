@@ -1,2 +1,4 @@
 setting:
   label: 255
+  force2D: true
+  force2Ddimension: 0

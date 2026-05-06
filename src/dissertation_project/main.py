@@ -20,7 +20,8 @@ def main() -> None:
 
     input_radiomics_csv: pl.DataFrame = combined_df.select(["full_mammo_path", "path"])
     input_radiomics_csv = input_radiomics_csv.rename({"full_mammo_path": "Image", "path": "Mask"})
-    input_radiomics_csv.write_csv("input_radiomics.csv")
+    input_radiomics_csv = input_radiomics_csv.slice(0, 11)
+    input_radiomics_csv.write_csv("input_radiomics_2.csv")
 
 
 
