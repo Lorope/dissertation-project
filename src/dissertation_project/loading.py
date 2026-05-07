@@ -305,5 +305,8 @@ def load_combined_data(datapath: Path) -> pl.DataFrame:
     lesions_df = gather_lesion_data()
     combined_df = combine_lesions_image_data(image_df, lesions_df)
     # Filter out corrupt image
-    combined_df = combined_df.filter(pl.col("full_mammo_path") != "data/CBIS-DDSM/Calc-Training_P_01625_RIGHT_CC/08-07-2016-DDSM-NA-45433/1.000000-full mammogram images-58998/1.3.6.1.4.1.9590.100.1.2.235912406812669717834554387820079246352.dcm")
+    combined_df = combined_df.filter(
+        pl.col("full_mammo_path")
+        != "data/CBIS-DDSM/Calc-Training_P_01625_RIGHT_CC/08-07-2016-DDSM-NA-45433/1.000000-full mammogram images-58998/1.3.6.1.4.1.9590.100.1.2.235912406812669717834554387820079246352.dcm"
+    )
     return combined_df

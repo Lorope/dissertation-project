@@ -1,9 +1,5 @@
 import polars as pl
 from pathlib import Path
-from tqdm import tqdm
-import pydicom
-import re
-import matplotlib.pyplot as plt
 
 
 def main() -> None:
@@ -19,10 +15,13 @@ def main() -> None:
     # features_df.to_csv("features.csv")
 
     input_radiomics_csv: pl.DataFrame = combined_df.select(["full_mammo_path", "path"])
-    input_radiomics_csv = input_radiomics_csv.rename({"full_mammo_path": "Image", "path": "Mask"})
-    input_radiomics_csv = input_radiomics_csv.slice(0, 11)
-    input_radiomics_csv.write_csv("input_radiomics_2.csv")
-
+    input_radiomics_csv = input_radiomics_csv.rename(
+        {"full_mammo_path": "Image", "path": "Mask"}
+    )
+    # input_radiomics_csv = input_radiomics_csv.slice(0, 11)
+    for i in range(10):
+        print(i)
+    # input_radiomics_csv.write_csv("input_radiomics_2.csv")
 
 
 if __name__ == "__main__":

@@ -35,6 +35,33 @@ build-backend = "uv_build"
 dev = [
     "mypy>=1.20.1",
     "nb-clean>=4.0.1",
+    "pandas-stubs>=3.0.0.260204",
     "pre-commit>=4.5.1",
     "types-tqdm>=4.67.3.20260408",
 ]
+
+[tool.mypy]
+mypy_path = ["src", "tests"]
+
+# see https://justincaustin.com/blog/mypy-tips-and-tricks/
+check_untyped_defs = true
+implicit_reexport = false
+
+disallow_any_generics = true
+disallow_untyped_calls = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+disallow_untyped_decorators = true
+
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_return_any = true
+show_error_context = true
+
+strict_equality = true
+
+exclude_gitignore = true
+
+[[tool.mypy.overrides]]
+module = ["radiomics"]
+ignore_missing_imports = true
