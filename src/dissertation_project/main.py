@@ -19,9 +19,20 @@ def main() -> None:
         {"full_mammo_path": "Image", "path": "Mask"}
     )
     # input_radiomics_csv = input_radiomics_csv.slice(0, 11)
-    for i in range(10):
-        print(i)
-    # input_radiomics_csv.write_csv("input_radiomics_2.csv")
+
+    df_size = input_radiomics_csv.height
+    df_size = 3013
+    n_smaller_dfs = 10
+    increment = int(df_size / n_smaller_dfs)
+    for i in range(n_smaller_dfs):
+        start = i * increment
+        if i == n_smaller_dfs - 1:
+            stop = df_size
+        else:
+            stop = ((i + 1) * increment) - 1
+        small_input_radiomics_csv = input_radiomics_csv.slice(start, stop)
+
+        small_input_radiomics_csv.write_csv(f"{i}_small_input_radiomics.csv")
 
 
 if __name__ == "__main__":
