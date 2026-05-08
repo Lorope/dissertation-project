@@ -14,7 +14,9 @@ dependencies = [
     "pyarrow>=23.0.1",
     "pydantic>=2.12.5",
     "pydicom>=3.0.2",
+    "pygol",
     "pyradiomics",
+    "scikit-learn>=1.8.0",
     "tqdm>=4.67.3",
 ]
 
@@ -26,6 +28,7 @@ package=true
 
 [tool.uv.sources]
 pyradiomics = { git = "https://github.com/AIM-Harvard/pyradiomics.git", rev = "8ed5793" }
+pygol = { git = "https://github.com/danyvarghese/PyGol.git", rev = "94d0abf" }
 
 [build-system]
 requires = ["uv_build>=0.9.15,<0.10.0"]
