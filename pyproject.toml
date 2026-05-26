@@ -13,6 +13,7 @@ dependencies = [
     "pandas>=3.0.2",
     "pip>=26.0.1",
     "polars>=1.39.3",
+    "popper",
     "pyarrow>=23.0.1",
     "pydantic>=2.12.5",
     "pydicom>=3.0.2",
@@ -31,6 +32,7 @@ package=true
 [tool.uv.sources]
 pyradiomics = { git = "https://github.com/AIM-Harvard/pyradiomics.git", rev = "8ed5793" }
 pygol = { git = "https://github.com/danyvarghese/PyGol.git", rev = "94d0abf" }
+popper = { git = "ssh://git@gitlab.surrey.ac.uk/lp01242/popper.git" }
 
 [build-system]
 requires = ["uv_build>=0.9.15,<0.10.0"]
