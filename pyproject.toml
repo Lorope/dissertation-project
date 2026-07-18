@@ -33,6 +33,11 @@ package=true
 pyradiomics = { git = "https://github.com/AIM-Harvard/pyradiomics.git", rev = "8ed5793" }
 pygol = { git = "https://github.com/danyvarghese/PyGol.git", rev = "94d0abf" }
 
+[tool.uv.workspace]
+members = [
+    "cbis-ddsm-r",
+]
+
 [build-system]
 requires = ["uv_build>=0.9.15,<0.10.0"]
 build-backend = "uv_build"

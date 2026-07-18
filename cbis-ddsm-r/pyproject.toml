@@ -1,0 +1,23 @@
+[project]
+name = "cbis-ddsm-r"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "ipykernel>=6.31.0",
+    "loguru>=0.7.3",
+    "numpy>=2.0.2",
+    "opencv-python>=4.13.0.92",
+    "pandas>=2.3.3",
+    "pillow>=11.3.0",
+    "pip>=26.0.1",
+    "pydicom>=2.4.4",
+    "pyradiomics",
+    "requests>=2.32.5",
+    "simpleitk>=2.5.5",
+    "tqdm>=4.67.3",
+]
+
+[tool.uv.sources]
+pyradiomics = { git = "https://github.com/AIM-Harvard/pyradiomics.git", rev = "8ed5793" }
