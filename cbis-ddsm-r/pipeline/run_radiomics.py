@@ -11,6 +11,7 @@ def main():
     settings = {
         "label": int(RadiomicsConfig.LABEL),
         "force2D": bool(RadiomicsConfig.FORCE2D),
+        "enableShape2D": True,
     }
 
     rf = RadiomicsFeatures(settings)
