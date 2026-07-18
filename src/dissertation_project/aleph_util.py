@@ -24,12 +24,9 @@ class AlephConstructorCBISDDSM:
     _MODE_DECLARATIONS_TEMPLATE = """
 :- modeh(1, malignant(+patient)).
 
-%:- modeb(1, has_breast(+patient, -breast)).
-:- modeb(2, has_breast(+patient, -breast)).
-:- modeb(1, breast_laterality(+breast, #breast_laterality)).
-:- modeb(1, breast_density(+breast, #int)).
-
-:- modeb(*, has_lesion(+breast, -lesion)).
+:- modeb(*, has_lesion(+patient, -lesion)).
+:- modeb(1, breast_laterality(+lesion, #breast_laterality)).
+:- modeb(1, breast_density(+lesion, #int)).
 :- modeb(1, abnormality_type(+lesion, #abnormality_type)).
 :- modeb(1, subtlety(+lesion, #int)).
 :- modeb(1, image_view(+lesion, #image_view)).
@@ -40,7 +37,6 @@ class AlephConstructorCBISDDSM:
 """
 
     _DETERMINATIONS_TEMPLATE = """
-:- determination(malignant/1, has_breast/2).
 :- determination(malignant/1, has_lesion/2).
 """
 
@@ -114,11 +110,13 @@ class AlephConstructorCBISDDSM:
             radiomics_cols: Radiomics feature columns to declare as
                 lesion-level predicates. Auto-detected (columns containing
                 "original") if None.
-            breast_features: Breast-level feature columns (used for
-                instance-data facts).
-            lesion_features: Lesion-level feature columns (used for
-                instance-data facts; radiomics_cols are appended
-                automatically).
+            breast_features: Breast-level feature columns (e.g. laterality,
+                density). Each row already carries the correct value for its
+                lesion, so these are emitted as facts directly on the lesion
+                node (there is no separate breast entity).
+            lesion_features: Lesion-level feature columns, attached to the
+                lesion together with breast_features (radiomics_cols are
+                appended automatically).
             typed_features: Subset of breast_features/lesion_features that
                 are custom enumerated types needing explicit type-definition
                 facts (as opposed to e.g. #int columns like breast_density).
@@ -150,11 +148,8 @@ class AlephConstructorCBISDDSM:
 
     @staticmethod
     def _assign_aleph_ids(data: pd.DataFrame) -> pd.DataFrame:
-        """Return a copy of data with breast_id/lesion_id identifiers for Aleph facts."""
+        """Return a copy of data with a lesion_id identifier for Aleph facts."""
         data = data.copy()
-        data["breast_id"] = "breast_" + (
-            data.groupby(["patient_id", "breast_laterality"]).ngroup() + 1
-        ).astype(str)
         data["lesion_id"] = "lesion_" + (data.index + 1).astype(str)
         return data
 
@@ -208,6 +203,8 @@ class AlephConstructorCBISDDSM:
         lesion_features: Sequence[str],
     ) -> dict[str, str]:
         instance_data = defaultdict(str)
+        all_lesion_facts = list(breast_features) + list(lesion_features)
+
         for patient in data["patient_id"].unique():
             patient_key = patient.lower()
 
@@ -216,28 +213,16 @@ class AlephConstructorCBISDDSM:
             pathology = str(patient_data.loc[0, "pathology"]).lower()
             instance_data[patient_key] += f"% {pathology} patient {patient}\n"
 
-            for breast in patient_data["breast_id"].unique():
-                breast_data = data[data["breast_id"] == breast].reset_index()
+            for lesion in patient_data["lesion_id"].unique():
+                lesion_data = data[data["lesion_id"] == lesion].reset_index()
 
-                instance_data[patient_key] += (
-                    f"has_breast({patient.lower()}, {breast}).\n"
-                )
-                for bf in breast_features:
-                    val = str(breast_data.loc[0, bf]).lower()
-                    instance_data[patient_key] += f"{bf}({breast}, {val}).\n"
-
-                for lesion in patient_data["lesion_id"].unique():
-                    lesion_data = data[data["lesion_id"] == lesion].reset_index()
-
-                    instance_data[patient_key] += (
-                        f"has_lesion({breast.lower()}, {lesion}).\n"
-                    )
-                    for lf in lesion_features:
-                        vals = str(lesion_data.loc[0, lf]).lower().split("-")
-                        for val in vals:
-                            if val == "nan":
-                                continue
-                            instance_data[patient_key] += f"{lf}({lesion}, {val}).\n"
+                instance_data[patient_key] += f"has_lesion({patient_key}, {lesion}).\n"
+                for feature in all_lesion_facts:
+                    vals = str(lesion_data.loc[0, feature]).lower().split("-")
+                    for val in vals:
+                        if val == "nan":
+                            continue
+                        instance_data[patient_key] += f"{feature}({lesion}, {val}).\n"
 
             instance_data[patient_key] += "\n"
 

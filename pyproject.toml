@@ -48,6 +48,7 @@ dev = [
 
 [tool.mypy]
 mypy_path = ["src", "tests"]
+exclude = ["^cbis-ddsm-r/"]
 
 # see https://justincaustin.com/blog/mypy-tips-and-tricks/
 check_untyped_defs = true
