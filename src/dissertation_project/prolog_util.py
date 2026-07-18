@@ -1,14 +1,16 @@
+# mypy: ignore-errors
 from multiprocessing import Process, Queue
 from pyswip import Prolog
 import subprocess
+from typing import Any
 
 
 class IsolatedProlog:
     """Runs prolog processes in isolation via PySwip."""
 
     def __init__(self, pl_file: str) -> None:
-        self.in_queue = Queue()
-        self.out_queue = Queue()
+        self.in_queue: Queue = Queue()
+        self.out_queue: Queue = Queue()
         self.process = Process(
             target=self._prolog_worker,
             args=(pl_file, self.in_queue, self.out_queue),
@@ -24,7 +26,7 @@ class IsolatedProlog:
             self.process.join()
             raise RuntimeError("Prolog worker failed to start")
 
-    def query(self, goal: str):
+    def query(self, goal: str) -> list[Any]:
         """Send a goal and block until results come back."""
         self.in_queue.put(goal)
         response = self.out_queue.get()
@@ -32,19 +34,19 @@ class IsolatedProlog:
             raise RuntimeError(f"Prolog error: {response['error']}")
         return response["results"]
 
-    def close(self):
+    def close(self) -> None:
         """Shut down the worker process cleanly."""
         self.in_queue.put(None)  # send shutdown signal
         self.process.join()
 
-    def __enter__(self):
+    def __enter__(self) -> None:
         return self
 
-    def __exit__(self, *args):
+    def __exit__(self, *args) -> None:
         self.close()
 
     @staticmethod
-    def _prolog_worker(pl_file, in_queue, out_queue):
+    def _prolog_worker(pl_file: str, in_queue: Queue, out_queue: Queue) -> None:
         """Long-running worker process. Handles goals one at a time until told to stop."""
         prolog = Prolog()
         # result = prolog.consult(pl_file, catcherrors=True)

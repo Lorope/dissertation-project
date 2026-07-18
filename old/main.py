@@ -3,7 +3,7 @@ from pathlib import Path
 
 
 def main() -> None:
-    from dissertation_project.loading import load_combined_data
+    from old.loading import load_combined_data
 
     root = Path("data/CBIS-DDSM")
 

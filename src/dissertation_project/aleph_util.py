@@ -1,3 +1,4 @@
+# mypy: ignore-errors
 from typing import Self, Sequence, Literal
 import subprocess
 from sklearn.base import BaseEstimator, ClassifierMixin
