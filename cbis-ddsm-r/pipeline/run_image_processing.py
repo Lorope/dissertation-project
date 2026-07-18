@@ -68,15 +68,17 @@ from consts.consts import (
     ImgProcessingConfig,
     WarningLogMessages,
 )
-from typing import Optional
+from typing import Optional, Any
+from collections.abc import Hashable
+import pandas as pd
 
 
 logger.remove()  # Remove the default stderr sink
 logger.add("logs/improc.log", level="DEBUG", rotation="10 MB")
 
 
-def process_row(row_tuple) -> Optional[str]:
-    """Returns the failed path on error, None on success."""
+def process_row(row_tuple: tuple[Hashable, pd.Series[Any]]) -> Optional[str]:
+    """Returns (failed_path, stats_dict). failed_path is None on success; stats_dict is None on error."""
     _, row = row_tuple
     handler = LocalHandler()
 

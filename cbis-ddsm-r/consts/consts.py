@@ -126,6 +126,7 @@ class WarningLogMessages(EnumConstant):
 class RadiomicsConfig(EnumConstant):
     LABEL = 255
     FORCE2D = True
+    BIN_COUNT = 64
 
 
 class ImgProcessingConfig(EnumConstant):

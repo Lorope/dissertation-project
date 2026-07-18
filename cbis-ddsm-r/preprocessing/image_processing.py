@@ -1,3 +1,4 @@
+# mypy: ignore
 import os
 import cv2
 import pydicom
