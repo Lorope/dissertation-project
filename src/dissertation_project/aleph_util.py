@@ -1,4 +1,5 @@
 # mypy: ignore-errors
+from collections import defaultdict
 from typing import Self, Sequence, Literal
 import subprocess
 from sklearn.base import BaseEstimator, ClassifierMixin
@@ -14,6 +15,64 @@ class AlephConstructorCBISDDSM:
     # constructor contains the components (settings, mode declarations, determinations, type definitions, background knowledge, examples),
     # and logic to create a file
     # Also contains empty theory spot that can be filled in.
+
+    _INIT_TEMPLATE = """
+:- use_module(aleph).
+:- aleph.
+"""
+
+    _MODE_DECLARATIONS_TEMPLATE = """
+:- modeh(1, malignant(+patient)).
+
+%:- modeb(1, has_breast(+patient, -breast)).
+:- modeb(2, has_breast(+patient, -breast)).
+:- modeb(1, breast_laterality(+breast, #breast_laterality)).
+:- modeb(1, breast_density(+breast, #int)).
+
+:- modeb(*, has_lesion(+breast, -lesion)).
+:- modeb(1, abnormality_type(+lesion, #abnormality_type)).
+:- modeb(1, subtlety(+lesion, #int)).
+:- modeb(1, image_view(+lesion, #image_view)).
+:- modeb(*, calc_type(+lesion, #calc_type)).
+:- modeb(*, calc_dist(+lesion, #calc_dist)).
+:- modeb(*, mass_shape(+lesion, #mass_shape)).
+:- modeb(*, mass_margins(+lesion, #mass_margins)).
+"""
+
+    _DETERMINATIONS_TEMPLATE = """
+:- determination(malignant/1, has_breast/2).
+:- determination(malignant/1, has_lesion/2).
+"""
+
+    DEFAULT_BREAST_FEATURES = ("breast_laterality", "breast_density")
+    DEFAULT_LESION_FEATURES = (
+        "subtlety",
+        "image_view",
+        "abnormality_type",
+        "calc_type",
+        "calc_dist",
+        "mass_shape",
+        "mass_margins",
+    )
+    # Subset of breast/lesion features declared as custom enumerated types in
+    # mode declarations (as opposed to breast_density/subtlety, which use the
+    # built-in #int type) and therefore need explicit type-definition facts.
+    DEFAULT_TYPED_FEATURES = (
+        "breast_laterality",
+        "image_view",
+        "abnormality_type",
+        "calc_type",
+        "calc_dist",
+        "mass_shape",
+        "mass_margins",
+    )
+    DEFAULT_HYPHENATED_FEATURES = (
+        "calc_dist",
+        "calc_type",
+        "mass_shape",
+        "mass_margins",
+    )
+
     def __init__(
         self,
         init: str,
@@ -30,6 +89,159 @@ class AlephConstructorCBISDDSM:
         self.determinations = determinations
         self.type_definitions = type_definitions
         self.instance_data = instance_data
+
+    @classmethod
+    def from_dataframe(
+        cls,
+        data: pd.DataFrame,
+        *,
+        radiomics_cols: Sequence[str] | None = None,
+        breast_features: Sequence[str] = DEFAULT_BREAST_FEATURES,
+        lesion_features: Sequence[str] = DEFAULT_LESION_FEATURES,
+        typed_features: Sequence[str] = DEFAULT_TYPED_FEATURES,
+        hyphenated_features: Sequence[str] = DEFAULT_HYPHENATED_FEATURES,
+        init: str | None = None,
+    ) -> Self:
+        """
+        Build an AlephConstructorCBISDDSM straight from the (binned) feature
+        dataframe, deriving mode declarations, determinations, type
+        definitions and instance data in one call instead of composing each
+        component by hand.
+
+        Args:
+            data: Dataframe including patient_id, pathology, and the
+                (binned) categorical/radiomics feature columns.
+            radiomics_cols: Radiomics feature columns to declare as
+                lesion-level predicates. Auto-detected (columns containing
+                "original") if None.
+            breast_features: Breast-level feature columns (used for
+                instance-data facts).
+            lesion_features: Lesion-level feature columns (used for
+                instance-data facts; radiomics_cols are appended
+                automatically).
+            typed_features: Subset of breast_features/lesion_features that
+                are custom enumerated types needing explicit type-definition
+                facts (as opposed to e.g. #int columns like breast_density).
+                radiomics_cols always get type definitions.
+            hyphenated_features: Columns whose values are hyphen-joined
+                multi-labels, and so need splitting when generating type
+                definitions/instance data.
+            init: Aleph init boilerplate. Defaults to _INIT_TEMPLATE.
+        """
+        if radiomics_cols is None:
+            radiomics_cols = [c for c in data.columns if "original" in c]
+
+        data = cls._assign_aleph_ids(data)
+
+        feature_configs = {
+            feature: feature in hyphenated_features for feature in typed_features
+        }
+        feature_configs.update({col: False for col in radiomics_cols})
+
+        return cls(
+            init=init if init is not None else cls._INIT_TEMPLATE,
+            mode_declarations=cls._build_mode_declarations(radiomics_cols),
+            determinations=cls._build_determinations(radiomics_cols),
+            type_definitions=cls._build_type_definitions(data, feature_configs),
+            instance_data=cls._build_instance_data(
+                data, breast_features, list(lesion_features) + list(radiomics_cols)
+            ),
+        )
+
+    @staticmethod
+    def _assign_aleph_ids(data: pd.DataFrame) -> pd.DataFrame:
+        """Return a copy of data with breast_id/lesion_id identifiers for Aleph facts."""
+        data = data.copy()
+        data["breast_id"] = "breast_" + (
+            data.groupby(["patient_id", "breast_laterality"]).ngroup() + 1
+        ).astype(str)
+        data["lesion_id"] = "lesion_" + (data.index + 1).astype(str)
+        return data
+
+    @classmethod
+    def _build_mode_declarations(cls, radiomics_cols: Sequence[str]) -> str:
+        mode_declarations = cls._MODE_DECLARATIONS_TEMPLATE
+        for col in radiomics_cols:
+            mode_declarations += f"\n:- modeb(1, {col}(+lesion, #{col}))."
+        return mode_declarations
+
+    @classmethod
+    def _build_determinations(cls, radiomics_cols: Sequence[str]) -> str:
+        determinations = cls._DETERMINATIONS_TEMPLATE
+        for col in radiomics_cols:
+            determinations += f"\n:- determination(malignant/1, {col}/2)."
+        return determinations
+
+    @staticmethod
+    def _feature_type_facts(
+        data: pd.DataFrame, feature_name: str, hyphenated: bool = False
+    ) -> str:
+        """Generate type-definition facts for every unique value of a feature."""
+        feat_col = data[feature_name].dropna()
+        unique_vals = set(feat_col)
+        if hyphenated:
+            unique_vals = {val for h_val in unique_vals for val in h_val.split("-")}
+
+        s = str()
+        for i, val in enumerate(unique_vals, start=1):
+            # Break up each line after 3 values for readability
+            if (i != 1) and ((i - 1) % 3 == 0):
+                s += "\n"
+            s += f"{feature_name}({val.lower()}).  "
+
+        s += "\n\n"
+        return s
+
+    @classmethod
+    def _build_type_definitions(
+        cls, data: pd.DataFrame, feature_configs: dict[str, bool]
+    ) -> str:
+        type_definitions = "\n% type definitions\n"
+        for feature_name, hyphenated in feature_configs.items():
+            type_definitions += cls._feature_type_facts(data, feature_name, hyphenated)
+        return type_definitions
+
+    @staticmethod
+    def _build_instance_data(
+        data: pd.DataFrame,
+        breast_features: Sequence[str],
+        lesion_features: Sequence[str],
+    ) -> dict[str, str]:
+        instance_data = defaultdict(str)
+        for patient in data["patient_id"].unique():
+            patient_key = patient.lower()
+
+            patient_data = data[data["patient_id"] == patient].reset_index()
+            # Pathology is consistent for each patient
+            pathology = str(patient_data.loc[0, "pathology"]).lower()
+            instance_data[patient_key] += f"% {pathology} patient {patient}\n"
+
+            for breast in patient_data["breast_id"].unique():
+                breast_data = data[data["breast_id"] == breast].reset_index()
+
+                instance_data[patient_key] += (
+                    f"has_breast({patient.lower()}, {breast}).\n"
+                )
+                for bf in breast_features:
+                    val = str(breast_data.loc[0, bf]).lower()
+                    instance_data[patient_key] += f"{bf}({breast}, {val}).\n"
+
+                for lesion in patient_data["lesion_id"].unique():
+                    lesion_data = data[data["lesion_id"] == lesion].reset_index()
+
+                    instance_data[patient_key] += (
+                        f"has_lesion({breast.lower()}, {lesion}).\n"
+                    )
+                    for lf in lesion_features:
+                        vals = str(lesion_data.loc[0, lf]).lower().split("-")
+                        for val in vals:
+                            if val == "nan":
+                                continue
+                            instance_data[patient_key] += f"{lf}({lesion}, {val}).\n"
+
+            instance_data[patient_key] += "\n"
+
+        return dict(instance_data)
 
     def _compose_background_knowledge(self, examples: list[str]) -> str:
         selected_instance_data = [self.instance_data[e] for e in examples]
