@@ -18,3 +18,5 @@ __pycache__/
 **.xlsx
 LICENSE
 **.info
+catboost_info/**
+**.pl

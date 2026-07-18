@@ -18,6 +18,7 @@ dependencies = [
     "pydicom>=3.0.2",
     "pygol",
     "pyradiomics",
+    "pyswip>=0.3.3",
     "scikit-learn>=1.8.0",
     "tqdm>=4.67.3",
 ]

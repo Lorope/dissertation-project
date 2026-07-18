@@ -1,15 +1,15 @@
 from multiprocessing import Process, Queue
 from pyswip import Prolog
+import subprocess
 
 
 class IsolatedProlog:
     """Runs prolog processes in isolation via PySwip."""
 
-    def __init__(self, pl_file):
+    def __init__(self, pl_file: str) -> None:
         self.in_queue = Queue()
         self.out_queue = Queue()
         self.process = Process(
-            # target=_prolog_worker,
             target=self._prolog_worker,
             args=(pl_file, self.in_queue, self.out_queue),
         )
@@ -17,10 +17,14 @@ class IsolatedProlog:
 
         # wait until the worker signals it's ready
         response = self.out_queue.get()
+        if response["status"] == "consult_error":
+            self.process.join()  # clean up the dead process
+            raise RuntimeError(f"Prolog consult failed: {response['error']}")
         if response["status"] != "ready":
+            self.process.join()
             raise RuntimeError("Prolog worker failed to start")
 
-    def query(self, goal):
+    def query(self, goal: str):
         """Send a goal and block until results come back."""
         self.in_queue.put(goal)
         response = self.out_queue.get()
@@ -43,8 +47,20 @@ class IsolatedProlog:
     def _prolog_worker(pl_file, in_queue, out_queue):
         """Long-running worker process. Handles goals one at a time until told to stop."""
         prolog = Prolog()
-        prolog.consult(pl_file)
-        out_queue.put({"status": "ready"})  # signal that we're loaded and ready
+        # result = prolog.consult(pl_file, catcherrors=True)
+        # if result is not None:
+        #     raise RuntimeError(result)
+
+        try:
+            result = prolog.consult(pl_file, catcherrors=True)
+            if result is not None:
+                out_queue.put({"status": "consult_error", "error": str(result)})
+                return  # exit the worker cleanly
+        except Exception as e:
+            out_queue.put({"status": "consult_error", "error": str(e)})
+            return
+
+        out_queue.put({"status": "ready"})  # signal that it's loaded and ready
 
         while True:
             goal = in_queue.get()
@@ -60,13 +76,34 @@ class IsolatedProlog:
 
 
 if __name__ == "__main__":
-    with IsolatedProlog("test_with_theory.pl") as prolog:
+    result = subprocess.run(
+        [
+            "swipl",
+            "-l",
+            "train.pl",
+            "-g",
+            "induce(myprogram)",
+            "-g",
+            "aleph:write_rules('theory_train.txt',myprogram)",
+            "-t",
+            "halt",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        raise RuntimeError("swipl exited with an error")
+
+    # with IsolatedProlog("train.pl") as prolog:
+    #     prolog.query("induce(myprogram)")
+    #     prolog.query("aleph:write_rules('theory_train.txt',myprogram)")
+    #     print(prolog.query("malignant(p_01912)"))
+    #     print(prolog.query("malignant(p_00007)"))
+
+    with IsolatedProlog("test.pl") as prolog:
         # query as many times as you like — same isolated process, same state
         print(prolog.query("malignant(p_01912)"))
         print(prolog.query("malignant(p_00007)"))
 
     # process is cleanly shut down here
     # start a completely fresh session whenever you like
-    with IsolatedProlog("test.pl") as prolog:
-        print(prolog.query("malignant(p_01912)"))
-        print(prolog.query("malignant(p_00007)"))
