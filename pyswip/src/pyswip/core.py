@@ -268,10 +268,10 @@ def find_swipl_macos_home() -> Tuple[str, str]:
         swi_home = "/Applications/SWI-Prolog.app/Contents/swipl"
     if os.path.exists(swi_home):
         swi_base = os.path.split(swi_home)[0]
-        framework_path = os.path.join(swi_base, "Frameworks")
-        lib = find_swipl_dylib(framework_path)
+        # framework_path = os.path.join(swi_base, "Frameworks")
+        lib = find_swipl_dylib(swi_base)
         if lib:
-            lib_path = os.path.join(framework_path, lib)
+            lib_path = os.path.join(swi_base, lib)
             return lib_path, swi_home
 
     return "", ""
