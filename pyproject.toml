@@ -18,9 +18,9 @@ dependencies = [
     "pydicom>=3.0.2",
     "pygol",
     "pyradiomics",
-    "pyswip>=0.3.3",
     "scikit-learn>=1.8.0",
     "tqdm>=4.67.3",
+    "pyswip",
 ]
 
 [project.scripts]
@@ -32,10 +32,12 @@ package=true
 [tool.uv.sources]
 pyradiomics = { git = "https://github.com/AIM-Harvard/pyradiomics.git", rev = "8ed5793" }
 pygol = { git = "https://github.com/danyvarghese/PyGol.git", rev = "94d0abf" }
+pyswip = { workspace = true }
 
 [tool.uv.workspace]
 members = [
     "cbis-ddsm-r",
+    "pyswip",
 ]
 
 [build-system]
@@ -53,7 +55,10 @@ dev = [
 
 [tool.mypy]
 mypy_path = ["src", "tests"]
-exclude = ["^cbis-ddsm-r/"]
+exclude = [
+    "^cbis-ddsm-r/",
+    "^pyswip/",
+]
 
 # see https://justincaustin.com/blog/mypy-tips-and-tricks/
 check_untyped_defs = true
