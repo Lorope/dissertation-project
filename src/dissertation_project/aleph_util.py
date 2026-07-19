@@ -381,7 +381,7 @@ class AlephClassifier(BaseEstimator, ClassifierMixin):
             "nodes": nodes,
         }
 
-    def fit(self, X: pd.DataFrame, y: Sequence[int]) -> Self:
+    def fit(self, X: list[str], y: Sequence[int]) -> Self:
         # Separate the pos and neg examples
         pos = [example for example, label in zip(X, y) if label == 1]
         neg = [example for example, label in zip(X, y) if label == 0]
@@ -425,7 +425,7 @@ class AlephClassifier(BaseEstimator, ClassifierMixin):
 
         return self
 
-    def predict(self, X: pd.DataFrame) -> Sequence[int]:
+    def predict(self, X: list[str]) -> Sequence[int]:
         check_is_fitted(self, "theory_")
 
         test_filename = "test.pl"
@@ -443,7 +443,7 @@ class AlephClassifier(BaseEstimator, ClassifierMixin):
 
         return predictions
 
-    def score(self, X: pd.DataFrame, y: Sequence[int]) -> float:
+    def score(self, X: list[str], y: Sequence[int]) -> float:
         preds = self.predict(X)
         return accuracy_score(y, preds)
 
