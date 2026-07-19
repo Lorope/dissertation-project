@@ -1,5 +1,4 @@
 # mypy: ignore-errors
-from collections import defaultdict
 from typing import Self, Sequence, Literal
 import subprocess
 from sklearn.base import BaseEstimator, ClassifierMixin
@@ -21,10 +20,14 @@ class AlephConstructorCBISDDSM:
 :- aleph.
 """
 
-    _MODE_DECLARATIONS_TEMPLATE = """
-:- modeh(1, malignant(+patient)).
+    # All feature facts are attached straight to the lesion.
+    _MODE_DECLARATIONS_HEAD = """
+:- modeh(1, malignant(+lesion)).
+"""
 
-:- modeb(*, has_lesion(+patient, -lesion)).
+    # Clinical/breast-level mode declarations, attached directly to the lesion.
+    # Only used when use_clinical is True.
+    _CLINICAL_MODE_DECLARATIONS = """
 :- modeb(1, breast_laterality(+lesion, #breast_laterality)).
 :- modeb(1, breast_density(+lesion, #int)).
 :- modeb(1, abnormality_type(+lesion, #abnormality_type)).
@@ -34,10 +37,6 @@ class AlephConstructorCBISDDSM:
 :- modeb(*, calc_dist(+lesion, #calc_dist)).
 :- modeb(*, mass_shape(+lesion, #mass_shape)).
 :- modeb(*, mass_margins(+lesion, #mass_margins)).
-"""
-
-    _DETERMINATIONS_TEMPLATE = """
-:- determination(malignant/1, has_lesion/2).
 """
 
     DEFAULT_BREAST_FEATURES = ("breast_laterality", "breast_density")
@@ -68,6 +67,9 @@ class AlephConstructorCBISDDSM:
         "mass_shape",
         "mass_margins",
     )
+    # Non-radiomics (clinical/breast) features. Only used in mode
+    # declarations/determinations/facts when use_clinical is True.
+    DEFAULT_CLINICAL_FEATURES = DEFAULT_BREAST_FEATURES + DEFAULT_LESION_FEATURES
 
     def __init__(
         self,
@@ -96,6 +98,7 @@ class AlephConstructorCBISDDSM:
         lesion_features: Sequence[str] = DEFAULT_LESION_FEATURES,
         typed_features: Sequence[str] = DEFAULT_TYPED_FEATURES,
         hyphenated_features: Sequence[str] = DEFAULT_HYPHENATED_FEATURES,
+        use_clinical: bool = False,
         init: str | None = None,
     ) -> Self:
         """
@@ -104,19 +107,24 @@ class AlephConstructorCBISDDSM:
         definitions and instance data in one call instead of composing each
         component by hand.
 
+        Each row of ``data`` is one lesion and becomes one Aleph example. Every
+        feature is emitted as a fact directly on the lesion (there is no
+        has_lesion/2 linking a patient to its lesions), so learned rules read
+        ``malignant(A) :- <feature>(A, ...), ...`` where ``A`` is a lesion.
+
         Args:
-            data: Dataframe including patient_id, pathology, and the
-                (binned) categorical/radiomics feature columns.
+            data: Dataframe including pathology, the (binned)
+                categorical/radiomics feature columns, and optionally a
+                lesion_id column (see _assign_aleph_ids).
             radiomics_cols: Radiomics feature columns to declare as
                 lesion-level predicates. Auto-detected (columns containing
                 "original") if None.
             breast_features: Breast-level feature columns (e.g. laterality,
-                density). Each row already carries the correct value for its
-                lesion, so these are emitted as facts directly on the lesion
-                node (there is no separate breast entity).
-            lesion_features: Lesion-level feature columns, attached to the
-                lesion together with breast_features (radiomics_cols are
-                appended automatically).
+                density). Emitted as facts directly on the lesion, only when
+                use_clinical is True.
+            lesion_features: Non-radiomics lesion-level feature columns,
+                emitted alongside breast_features, only when use_clinical is
+                True.
             typed_features: Subset of breast_features/lesion_features that
                 are custom enumerated types needing explicit type-definition
                 facts (as opposed to e.g. #int columns like breast_density).
@@ -124,6 +132,11 @@ class AlephConstructorCBISDDSM:
             hyphenated_features: Columns whose values are hyphen-joined
                 multi-labels, and so need splitting when generating type
                 definitions/instance data.
+            use_clinical: When True, the clinical/breast features
+                (breast_features + lesion_features) are declared, determined
+                and emitted as facts so Aleph can learn from them. When False
+                (default) only the radiomics features are used, matching the
+                RF/CatBoost baselines.
             init: Aleph init boilerplate. Defaults to _INIT_TEMPLATE.
         """
         if radiomics_cols is None:
@@ -131,40 +144,63 @@ class AlephConstructorCBISDDSM:
 
         data = cls._assign_aleph_ids(data)
 
+        clinical_features = (
+            list(breast_features) + list(lesion_features) if use_clinical else []
+        )
+        lesion_fact_features = clinical_features + list(radiomics_cols)
+
         feature_configs = {
-            feature: feature in hyphenated_features for feature in typed_features
+            feature: feature in hyphenated_features
+            for feature in typed_features
+            if feature in clinical_features
         }
         feature_configs.update({col: False for col in radiomics_cols})
 
         return cls(
             init=init if init is not None else cls._INIT_TEMPLATE,
-            mode_declarations=cls._build_mode_declarations(radiomics_cols),
-            determinations=cls._build_determinations(radiomics_cols),
-            type_definitions=cls._build_type_definitions(data, feature_configs),
-            instance_data=cls._build_instance_data(
-                data, breast_features, list(lesion_features) + list(radiomics_cols)
+            mode_declarations=cls._build_mode_declarations(
+                radiomics_cols, use_clinical
             ),
+            determinations=cls._build_determinations(radiomics_cols, use_clinical),
+            type_definitions=cls._build_type_definitions(data, feature_configs),
+            instance_data=cls._build_instance_data(data, lesion_fact_features),
         )
 
     @staticmethod
     def _assign_aleph_ids(data: pd.DataFrame) -> pd.DataFrame:
-        """Return a copy of data with a lesion_id identifier for Aleph facts."""
+        """Return a copy of data with a unique lesion_id identifier for Aleph facts.
+
+        Reuses an existing lesion_id column if present (e.g. assigned upstream
+        so that separate train/test splits share a consistent, globally-unique
+        id); otherwise generates one from the positional index.
+        """
         data = data.copy()
-        data["lesion_id"] = "lesion_" + (data.index + 1).astype(str)
+        if "lesion_id" not in data.columns:
+            data = data.reset_index(drop=True)
+            data["lesion_id"] = "lesion_" + (data.index + 1).astype(str)
         return data
 
     @classmethod
-    def _build_mode_declarations(cls, radiomics_cols: Sequence[str]) -> str:
-        mode_declarations = cls._MODE_DECLARATIONS_TEMPLATE
+    def _build_mode_declarations(
+        cls, radiomics_cols: Sequence[str], use_clinical: bool
+    ) -> str:
+        mode_declarations = cls._MODE_DECLARATIONS_HEAD
+        if use_clinical:
+            mode_declarations += cls._CLINICAL_MODE_DECLARATIONS
         for col in radiomics_cols:
             mode_declarations += f"\n:- modeb(1, {col}(+lesion, #{col}))."
         return mode_declarations
 
     @classmethod
-    def _build_determinations(cls, radiomics_cols: Sequence[str]) -> str:
-        determinations = cls._DETERMINATIONS_TEMPLATE
+    def _build_determinations(
+        cls, radiomics_cols: Sequence[str], use_clinical: bool
+    ) -> str:
+        determinations = "\n"
+        if use_clinical:
+            for feature in cls.DEFAULT_CLINICAL_FEATURES:
+                determinations += f":- determination(malignant/1, {feature}/2).\n"
         for col in radiomics_cols:
-            determinations += f"\n:- determination(malignant/1, {col}/2)."
+            determinations += f":- determination(malignant/1, {col}/2).\n"
         return determinations
 
     @staticmethod
@@ -199,34 +235,25 @@ class AlephConstructorCBISDDSM:
     @staticmethod
     def _build_instance_data(
         data: pd.DataFrame,
-        breast_features: Sequence[str],
         lesion_features: Sequence[str],
     ) -> dict[str, str]:
-        instance_data = defaultdict(str)
-        all_lesion_facts = list(breast_features) + list(lesion_features)
+        instance_data = {}
 
-        for patient in data["patient_id"].unique():
-            patient_key = patient.lower()
+        for _, row in data.iterrows():
+            lesion = row["lesion_id"]
+            pathology = str(row["pathology"]).lower()
 
-            patient_data = data[data["patient_id"] == patient].reset_index()
-            # Pathology is consistent for each patient
-            pathology = str(patient_data.loc[0, "pathology"]).lower()
-            instance_data[patient_key] += f"% {pathology} patient {patient}\n"
+            facts = f"% {pathology} {lesion}\n"
+            for feature in lesion_features:
+                vals = str(row[feature]).lower().split("-")
+                for val in vals:
+                    if val == "nan":
+                        continue
+                    facts += f"{feature}({lesion}, {val}).\n"
 
-            for lesion in patient_data["lesion_id"].unique():
-                lesion_data = data[data["lesion_id"] == lesion].reset_index()
+            instance_data[lesion] = facts + "\n"
 
-                instance_data[patient_key] += f"has_lesion({patient_key}, {lesion}).\n"
-                for feature in all_lesion_facts:
-                    vals = str(lesion_data.loc[0, feature]).lower().split("-")
-                    for val in vals:
-                        if val == "nan":
-                            continue
-                        instance_data[patient_key] += f"{feature}({lesion}, {val}).\n"
-
-            instance_data[patient_key] += "\n"
-
-        return dict(instance_data)
+        return instance_data
 
     def _compose_background_knowledge(self, examples: list[str]) -> str:
         selected_instance_data = [self.instance_data[e] for e in examples]
