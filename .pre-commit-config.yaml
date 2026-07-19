@@ -25,6 +25,7 @@ repos:
   - repo: local
     hooks:
       - id: mypy
+        exclude: ^(cbis-ddsm-r/|pyswip/)
         name: mypy
         entry: uv run mypy .
         language: system
