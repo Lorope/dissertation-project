@@ -1,18 +1,22 @@
 # mypy: ignore-errors
-from multiprocessing import Process, Queue
+import multiprocessing
+from multiprocessing import Queue
 from pyswip import Prolog
 import subprocess
 from typing import Any
 from pathlib import Path
+
+# Use fork for compatibility with loky (sklearn parallelism)
+_mp_context = multiprocessing.get_context("fork")
 
 
 class IsolatedProlog:
     """Runs prolog processes in isolation via PySwip."""
 
     def __init__(self, pl_file: str | Path) -> None:
-        self.in_queue: Queue = Queue()
-        self.out_queue: Queue = Queue()
-        self.process = Process(
+        self.in_queue: Queue = _mp_context.Queue()
+        self.out_queue: Queue = _mp_context.Queue()
+        self.process = _mp_context.Process(
             target=self._prolog_worker,
             args=(str(pl_file), self.in_queue, self.out_queue),
         )

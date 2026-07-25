@@ -7,7 +7,7 @@ from typing import Self, Sequence
 from numpy.typing import ArrayLike
 
 
-class RobustCOVThreshold(BaseEstimator, TransformerMixin):
+class RobustCOVThreshold(TransformerMixin, BaseEstimator):
     """
     Drops features with low robust coefficient of variation
     (IQR / |median|), based on https://arxiv.org/abs/1907.01110
@@ -70,7 +70,7 @@ class RobustCOVThreshold(BaseEstimator, TransformerMixin):
         return X
 
 
-class HighCorrelationFilter(BaseEstimator, TransformerMixin):
+class HighCorrelationFilter(TransformerMixin, BaseEstimator):
     """
     Drops highly (Spearman) correlated features, keeping one representative
     per correlated group based on a score_map (lower score = kept).
@@ -185,7 +185,7 @@ class HighCorrelationFilter(BaseEstimator, TransformerMixin):
         return X
 
 
-class ExtremeAwareBinner(BaseEstimator, TransformerMixin):
+class ExtremeAwareBinner(TransformerMixin, BaseEstimator):
     """
     Generates low, medium, high bins, with separate bins for
     extreme high and low values if they exist.
@@ -243,7 +243,7 @@ class ExtremeAwareBinner(BaseEstimator, TransformerMixin):
 
     def transform(self, X: pd.DataFrame) -> pd.DataFrame:
         check_is_fitted(self, "bin_edges_")
-        X = self._validate_df(X)
+        X = self._validate_df(X).copy()
 
         # numerical_columns = X.select_dtypes(include=np.number).columns.to_list()
 
@@ -260,6 +260,7 @@ class ExtremeAwareBinner(BaseEstimator, TransformerMixin):
                 X[col],
                 bins=self.bin_edges_[col],
                 labels=self.labels_,
+                duplicates="drop",
             )
         return X
 
@@ -318,4 +319,3 @@ class ExtremeAwareBinner(BaseEstimator, TransformerMixin):
         ax.set_title(f"{feature_name}")
         plt.tight_layout()
         plt.show()
-        return

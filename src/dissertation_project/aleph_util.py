@@ -6,7 +6,7 @@ import random
 import subprocess
 from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.utils.validation import check_is_fitted
-from sklearn.metrics import accuracy_score
+import numpy as np
 import pandas as pd
 import time
 from pathlib import Path
@@ -172,16 +172,14 @@ class AlephConstructorCBISDDSM:
 
     @staticmethod
     def _assign_aleph_ids(data: pd.DataFrame) -> pd.DataFrame:
-        """Return a copy of data with a unique lesion_id identifier for Aleph facts.
+        """
+        Return a copy of data with a unique lesion_id identifier for Aleph facts.
 
-        Reuses an existing lesion_id column if present (e.g. assigned upstream
-        so that separate train/test splits share a consistent, globally-unique
-        id); otherwise generates one from the positional index.
+        Generates a lesion_id column from the positional index.
         """
         data = data.copy()
-        if "lesion_id" not in data.columns:
-            data = data.reset_index(drop=True)
-            data["lesion_id"] = "lesion_" + (data.index + 1).astype(str)
+        data = data.reset_index(drop=True)
+        data["lesion_id"] = "lesion_" + (data.index + 1).astype(str)
         return data
 
     @classmethod
@@ -245,9 +243,7 @@ class AlephConstructorCBISDDSM:
 
         for _, row in data.iterrows():
             lesion = row["lesion_id"]
-            pathology = str(row["pathology"]).lower()
-
-            facts = f"% {pathology} {lesion}\n"
+            facts = f"%{lesion}\n"
             for feature in lesion_features:
                 vals = str(row[feature]).lower().split("-")
                 for val in vals:
@@ -355,10 +351,26 @@ class AlephConstructorCBISDDSM:
         return
 
 
-class AlephClassifier(BaseEstimator, ClassifierMixin):
+class AlephClassifier(ClassifierMixin, BaseEstimator):
+    """
+    Scikit-learn classifier that induces a Prolog theory with Aleph.
+
+    Takes as input a feature dataframe (one binned lesion per row).
+
+    Args:
+        io_path: Directory the generated train/test/theory files go in.
+        radiomics_cols: Radiomics feature columns, passed through to
+            AlephConstructorCBISDDSM.from_dataframe (auto-detected if None).
+        use_clinical: Whether clinical/breast features are learned from, also
+            passed through to from_dataframe.
+        pos_label: The label in y treated as the positive (malignant) class.
+            Defaults to the larger of the two labels, i.e. 1 for {0, 1} and
+            "MALIGNANT" for {"BENIGN", "MALIGNANT"}.
+        verbose: Whether to print induction timing.
+    """
+
     def __init__(
         self,
-        constructor: AlephConstructorCBISDDSM,
         *,
         io_path: str | Path = "aleph",
         induce_type: Literal[
@@ -389,37 +401,104 @@ class AlephClassifier(BaseEstimator, ClassifierMixin):
         i: int = 2,
         m: float | None = None,
         nodes: int | None = None,
+        radiomics_cols: Sequence[str] | None = None,
+        use_clinical: bool = False,
+        pos_label: object | None = None,
+        verbose: bool = True,
     ) -> None:
-        self.constructor = constructor
+        # Set the params directly to suit sklearn conventions
+        self.io_path = io_path
         self.induce_type = induce_type
-        self.io_path = Path(io_path)
-        self.settings_dict = {
-            "evalfn": evalfn,
-            "search": search,
-            "clauselength": clauselength,
-            "verbosity": verbosity,
-            "noise": noise,
-            "minpos": minpos,
-            "minscore": minscore,
-            "minacc": minacc,
-            "i": i,
-            "m": m,
-            "nodes": nodes,
+        self.evalfn = evalfn
+        self.search = search
+        self.clauselength = clauselength
+        self.verbosity = verbosity
+        self.noise = noise
+        self.minpos = minpos
+        self.minscore = minscore
+        self.minacc = minacc
+        self.i = i
+        self.m = m
+        self.nodes = nodes
+        self.radiomics_cols = radiomics_cols
+        self.use_clinical = use_clinical
+        self.pos_label = pos_label
+        self.verbose = verbose
+
+    @property
+    def settings_dict(self) -> dict[str, str | int | float | None]:
+        """The aleph_set settings, assembled from the individual params."""
+        return {
+            "evalfn": self.evalfn,
+            "search": self.search,
+            "clauselength": self.clauselength,
+            "verbosity": self.verbosity,
+            "noise": self.noise,
+            "minpos": self.minpos,
+            "minscore": self.minscore,
+            "minacc": self.minacc,
+            "i": self.i,
+            "m": self.m,
+            "nodes": self.nodes,
         }
 
-        self.io_path.mkdir(parents=True, exist_ok=True)
+    def _prepare(self, X: pd.DataFrame) -> tuple[list[str], AlephConstructorCBISDDSM]:
+        """
+        Transform X into (example ids, constructor).
 
-    def fit(self, X: list[str], y: Sequence[int]) -> Self:
+        IDs (lesion IDs) are local to the program.
+        """
+        data = AlephConstructorCBISDDSM._assign_aleph_ids(X)
+        radiomics_cols = self.radiomics_cols
+        if radiomics_cols is not None:
+            # Upstream feature selection drops columns, so select only
+            # the radiomics features that actually reached this point.
+            radiomics_cols = [c for c in radiomics_cols if c in data.columns]
+        constructor = AlephConstructorCBISDDSM.from_dataframe(
+            data,
+            radiomics_cols=radiomics_cols,
+            use_clinical=self.use_clinical,
+        )
+        return data["lesion_id"].to_list(), constructor
+
+    def fit(self, X: pd.DataFrame, y: Sequence[object]) -> Self:
+        examples, constructor = self._prepare(X)
+
+        y = np.asarray(y)
+        self.classes_ = np.unique(y)
+        if self.classes_.shape[0] != 2:
+            raise ValueError(
+                f"AlephClassifier is binary; y has {self.classes_.shape[0]} classes: "
+                f"{self.classes_.tolist()}"
+            )
+
+        pos_label = self.pos_label if self.pos_label is not None else self.classes_[-1]
+        if pos_label not in self.classes_:
+            raise ValueError(
+                f"pos_label={pos_label!r} is not one of the labels in y: "
+                f"{self.classes_.tolist()}"
+            )
+        neg_label = self.classes_[self.classes_ != pos_label][0]
+        # Indexed by the 0/1 Aleph outcome to recover the caller's own labels.
+        self._label_lookup_ = np.array(
+            [neg_label, pos_label], dtype=self.classes_.dtype
+        )
+
+        self.feature_names_in_ = np.asarray(X.columns, dtype=object)
+        self.n_features_in_ = X.shape[1]
+
         # Separate the pos and neg examples
-        pos = [example for example, label in zip(X, y) if label == 1]
-        neg = [example for example, label in zip(X, y) if label == 0]
+        pos = [example for example, label in zip(examples, y) if label == pos_label]
+        neg = [example for example, label in zip(examples, y) if label != pos_label]
 
         # Assign random string for program name
         program_name = "".join(random.choices(string.ascii_lowercase, k=10))
 
-        train_filename = self.io_path / f"train_{program_name}.pl"
-        theory_filename = self.io_path / f"theory_{program_name}.txt"
-        self.constructor.construct_train_program(
+        io_path = Path(self.io_path)
+        io_path.mkdir(parents=True, exist_ok=True)
+        train_filename = io_path / f"train_{program_name}.pl"
+        theory_filename = io_path / f"theory_{program_name}.txt"
+        constructor.construct_train_program(
             pos, neg, settings_dict=self.settings_dict, filename=train_filename
         )
 
@@ -445,43 +524,51 @@ class AlephClassifier(BaseEstimator, ClassifierMixin):
         if result.returncode != 0:
             raise RuntimeError(f"swipl exited with an error: {result.stderr!r}")
 
-        print(f"Took {elapsed:.2f} seconds.")
+        if self.verbose:
+            print(f"Took {elapsed:.2f} seconds.")
 
         theory_list = self._parse_theory(theory_filename)
 
         theory = "\n".join(theory_list)
 
-        self.theory_list = theory_list
-        self.program_name = program_name
+        self.theory_list_ = theory_list
+        self.program_name_ = program_name
         self.theory_ = theory
 
         return self
 
-    def predict(self, X: list[str]) -> Sequence[int]:
+    def predict(self, X: pd.DataFrame) -> np.ndarray:
         check_is_fitted(self, "theory_")
+        examples, constructor = self._prepare(X)
 
-        test_filename = self.io_path / f"test_{self.program_name}.pl"
+        if hasattr(self, "feature_names_in_"):
+            unseen = set(self.feature_names_in_) - set(X.columns)
+            if unseen:
+                raise ValueError(
+                    "X is missing features seen during fit, which the induced "
+                    f"theory may refer to: {sorted(unseen)}"
+                )
+
+        io_path = Path(self.io_path)
+        test_filename = io_path / f"test_{self.program_name_}.pl"
         test_filename = self._get_unique_filename(test_filename)
-        self.constructor.construct_test_program(
-            examples=X, theory=self.theory_, filename=test_filename
+        constructor.construct_test_program(
+            examples=examples, theory=self.theory_, filename=test_filename
         )
 
         predictions = []
 
         with IsolatedProlog(test_filename) as prolog:
-            for example in X:
+            for example in examples:
                 predictions.append(
                     int(len(list(prolog.query(f"malignant({example})"))) > 0)
                 )
 
-        return predictions
-
-    def score(self, X: list[str], y: Sequence[int]) -> float:
-        preds = self.predict(X)
-        return accuracy_score(y, preds)
+        # Map Aleph's 0/1 outcome back onto the caller's own class labels.
+        return self._label_lookup_[np.asarray(predictions, dtype=int)]
 
     def get_theory(self) -> list[str]:
-        return self.theory_list
+        return self.theory_list_
 
     @staticmethod
     def _parse_theory(file: str | Path = "theory.txt") -> list[str]:
