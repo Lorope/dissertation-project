@@ -61,7 +61,6 @@
 
 
 import os
-import numpy as np
 import pandas as pd
 from tqdm import tqdm
 from typing import Optional
@@ -80,6 +79,7 @@ _extractor: Optional[featureextractor.RadiomicsFeatureExtractor] = None
 def _init_worker(settings: dict) -> None:
     global _extractor
     _extractor = featureextractor.RadiomicsFeatureExtractor(**settings)
+    _extractor.enableFeatureClassByName("shape2D")
 
 
 def _process_row(args: tuple) -> Optional[tuple[int, dict]]:
@@ -119,20 +119,6 @@ class RadiomicsFeatures:
     def __init__(self, settings: dict):
         self.handler = LocalHandler()
         self.settings = settings
-        self.feature_extractor = featureextractor.RadiomicsFeatureExtractor(**settings)
-
-    def extract_features(
-        self, image_array: np.ndarray, label_array: np.ndarray
-    ) -> dict:
-        image = sitk.GetImageFromArray(image_array)
-        label = sitk.GetImageFromArray(label_array)
-        label.CopyInformation(image)
-        result = self.feature_extractor.execute(image, label)
-        return {
-            k: v
-            for k, v in result.items()
-            if not (k.startswith("diagnostics") or k.startswith("general"))
-        }
 
     def process_dataset(self, dataset_path: str, output_file: str) -> None:
         dataset = pd.read_csv(dataset_path)
