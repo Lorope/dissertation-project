@@ -1,11 +1,15 @@
 # mypy: ignore-errors
-from typing import Self, Sequence, Literal
+from typing import Self, Literal
+from collections.abc import Sequence
+import string
+import random
 import subprocess
 from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.utils.validation import check_is_fitted
 from sklearn.metrics import accuracy_score
 import pandas as pd
 import time
+from pathlib import Path
 
 from dissertation_project.prolog_util import IsolatedProlog
 
@@ -213,7 +217,7 @@ class AlephConstructorCBISDDSM:
         if hyphenated:
             unique_vals = {val for h_val in unique_vals for val in h_val.split("-")}
 
-        s = str()
+        s = ""
         for i, val in enumerate(unique_vals, start=1):
             # Break up each line after 3 values for readability
             if (i != 1) and ((i - 1) % 3 == 0):
@@ -302,7 +306,7 @@ class AlephConstructorCBISDDSM:
         pos_examples: list[str],
         neg_examples: list[str],
         settings_dict: dict[str, str | int | float | None],
-        filename: str = "train.pl",
+        filename: str | Path = "train.pl",
     ) -> None:
         # Pass examples if you only want specific examples, and only their corresponding background knowledge
 
@@ -331,7 +335,7 @@ class AlephConstructorCBISDDSM:
         return
 
     def construct_test_program(
-        self, examples: list[str], theory: str, filename: str = "test.pl"
+        self, examples: list[str], theory: str, filename: str | Path = "test.pl"
     ) -> None:
         # Here, don't include the actual examples. Only include their corresponding ground facts
 
@@ -356,6 +360,7 @@ class AlephClassifier(BaseEstimator, ClassifierMixin):
         self,
         constructor: AlephConstructorCBISDDSM,
         *,
+        io_path: str | Path = "aleph",
         induce_type: Literal[
             "induce", "induce_cover", "induce_max"
         ] = "induce",  # induce_max or induce_cover are other options
@@ -387,15 +392,7 @@ class AlephClassifier(BaseEstimator, ClassifierMixin):
     ) -> None:
         self.constructor = constructor
         self.induce_type = induce_type
-        # self.evalfn = evalfn
-        # self.search = search
-        # self.clauselength = clauselength
-        # self.verbosity = verbosity
-        # self.noise = noise
-        # self.minpos = minpos
-        # self.minscore = minscore
-        # self.i = i
-
+        self.io_path = Path(io_path)
         self.settings_dict = {
             "evalfn": evalfn,
             "search": search,
@@ -410,18 +407,23 @@ class AlephClassifier(BaseEstimator, ClassifierMixin):
             "nodes": nodes,
         }
 
+        self.io_path.mkdir(parents=True, exist_ok=True)
+
     def fit(self, X: list[str], y: Sequence[int]) -> Self:
         # Separate the pos and neg examples
         pos = [example for example, label in zip(X, y) if label == 1]
         neg = [example for example, label in zip(X, y) if label == 0]
 
-        train_filename = "train.pl"
-        theory_filename = "theory.txt"
+        # Assign random string for program name
+        program_name = "".join(random.choices(string.ascii_lowercase, k=10))
+
+        train_filename = self.io_path / f"train_{program_name}.pl"
+        theory_filename = self.io_path / f"theory_{program_name}.txt"
         self.constructor.construct_train_program(
             pos, neg, settings_dict=self.settings_dict, filename=train_filename
         )
 
-        induce_command = f"{self.induce_type}(myprogram)"
+        induce_command = f"{self.induce_type}({program_name})"
 
         start_time = time.perf_counter()
         result = subprocess.run(
@@ -432,7 +434,7 @@ class AlephClassifier(BaseEstimator, ClassifierMixin):
                 "-g",
                 induce_command,
                 "-g",
-                f"aleph:write_rules('{theory_filename}',myprogram)",
+                f"aleph:write_rules('{theory_filename}',{program_name})",
                 "-t",
                 "halt",
             ],
@@ -445,11 +447,12 @@ class AlephClassifier(BaseEstimator, ClassifierMixin):
 
         print(f"Took {elapsed:.2f} seconds.")
 
-        theory_list = self._parse_theory()
+        theory_list = self._parse_theory(theory_filename)
 
         theory = "\n".join(theory_list)
 
         self.theory_list = theory_list
+        self.program_name = program_name
         self.theory_ = theory
 
         return self
@@ -457,7 +460,8 @@ class AlephClassifier(BaseEstimator, ClassifierMixin):
     def predict(self, X: list[str]) -> Sequence[int]:
         check_is_fitted(self, "theory_")
 
-        test_filename = "test.pl"
+        test_filename = self.io_path / f"test_{self.program_name}.pl"
+        test_filename = self._get_unique_filename(test_filename)
         self.constructor.construct_test_program(
             examples=X, theory=self.theory_, filename=test_filename
         )
@@ -480,7 +484,7 @@ class AlephClassifier(BaseEstimator, ClassifierMixin):
         return self.theory_list
 
     @staticmethod
-    def _parse_theory(file: str = "theory.txt") -> list[str]:
+    def _parse_theory(file: str | Path = "theory.txt") -> list[str]:
         """
         Convert output of aleph theory into a string.
         """
@@ -495,3 +499,20 @@ class AlephClassifier(BaseEstimator, ClassifierMixin):
                     theory_list.append(buffer)
                     buffer = ""
         return theory_list
+
+    @staticmethod
+    def _get_unique_filename(filename: str | Path) -> Path:
+        path = Path(filename)
+
+        if not path.exists():
+            return path
+
+        stem = path.stem
+        suffix = path.suffix
+        n = 1
+
+        while path.exists():
+            path = path.with_name(f"{stem}_{n}{suffix}")
+            n += 1
+
+        return path

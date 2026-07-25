@@ -3,17 +3,18 @@ from multiprocessing import Process, Queue
 from pyswip import Prolog
 import subprocess
 from typing import Any
+from pathlib import Path
 
 
 class IsolatedProlog:
     """Runs prolog processes in isolation via PySwip."""
 
-    def __init__(self, pl_file: str) -> None:
+    def __init__(self, pl_file: str | Path) -> None:
         self.in_queue: Queue = Queue()
         self.out_queue: Queue = Queue()
         self.process = Process(
             target=self._prolog_worker,
-            args=(pl_file, self.in_queue, self.out_queue),
+            args=(str(pl_file), self.in_queue, self.out_queue),
         )
         self.process.start()
 
