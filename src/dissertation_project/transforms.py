@@ -419,3 +419,40 @@ class DynamicBinningProcess(TransformerMixin, BaseEstimator):
                 "DynamicBinningProcess requires a pandas DataFrame as input."
             )
         return X
+
+
+class MultiHotEncoder(TransformerMixin, BaseEstimator):
+    """
+    Breaks down columns with values that can contain multiple classes in one string.
+    Default behaviour is to separate strings by "-".
+    One-hot encodes the rest as normal.
+    """
+
+    def __init__(self, columns: list[str] | None = None, sep: str = "-") -> None:
+        self.columns = columns
+        self.sep = sep
+
+    def fit(self, X: pd.DataFrame, y: None = None) -> Self:
+        columns = self.columns or X.select_dtypes(exclude="number").columns.tolist()
+        self.columns_ = columns
+        self.tokens_ = {
+            col: sorted(set(X[col].dropna().str.split(self.sep).sum()))
+            for col in columns
+        }
+        return self
+
+    def transform(self, X: pd.DataFrame) -> pd.DataFrame:
+        check_is_fitted(self, "tokens_")
+        new_cols = {}
+        for col, tokens in self.tokens_.items():
+            split = X[col].str.split(self.sep)
+            for tok in tokens:
+                new_cols[f"{col}_{tok}"] = split.apply(
+                    lambda vals, tok=tok: tok in vals
+                    if isinstance(vals, list)
+                    else False
+                ).astype(int)
+        return pd.concat(
+            [X.drop(columns=self.columns_), pd.DataFrame(new_cols, index=X.index)],
+            axis=1,
+        )
