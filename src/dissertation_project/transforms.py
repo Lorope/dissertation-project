@@ -206,6 +206,7 @@ class ExtremeAwareBinner(TransformerMixin, BaseEstimator):
 
         bin_ranges = {}
         bin_edges = {}
+        bin_labels = {}
 
         for col in numerical_columns:
             x = X[col].dropna()
@@ -224,20 +225,30 @@ class ExtremeAwareBinner(TransformerMixin, BaseEstimator):
             low = normal.quantile(1 / 3)
             high = normal.quantile(2 / 3)
 
+            edges = [-np.inf, lower_extreme, low, high, upper_extreme, np.inf]
+            labels = ["extreme_low", "low", "medium", "high", "extreme_high"]
+
+            # Merge bins together if they have the same value
+            dedup_edges = [edges[0]]
+            dedup_labels: list[str] = []
+            for edge, label in zip(edges[1:], labels):
+                if edge == dedup_edges[-1]:
+                    continue
+                dedup_edges.append(edge)
+                dedup_labels.append(label)
+
             bin_ranges[col] = {
-                "extreme_low": (-np.inf, lower_extreme),
-                "low": (lower_extreme, low),
-                "medium": (low, high),
-                "high": (high, upper_extreme),
-                "extreme_high": (upper_extreme, np.inf),
+                label: (dedup_edges[i], dedup_edges[i + 1])
+                for i, label in enumerate(dedup_labels)
             }
-            bin_edges[col] = [-np.inf, lower_extreme, low, high, upper_extreme, np.inf]
+            bin_edges[col] = dedup_edges
+            bin_labels[col] = dedup_labels
 
         self.bin_ranges_ = bin_ranges
         self.bin_edges_ = bin_edges
+        self.bin_labels_ = bin_labels
         self.fit_numerical_columns_ = numerical_columns
         self.feature_names_in_ = X.columns.to_list()
-        self.labels_ = ["extreme_low", "low", "medium", "high", "extreme_high"]
 
         return self
 
@@ -259,8 +270,7 @@ class ExtremeAwareBinner(TransformerMixin, BaseEstimator):
             X[col] = pd.cut(
                 X[col],
                 bins=self.bin_edges_[col],
-                labels=self.labels_,
-                duplicates="drop",
+                labels=self.bin_labels_[col],
             )
         return X
 
@@ -294,14 +304,17 @@ class ExtremeAwareBinner(TransformerMixin, BaseEstimator):
         _, ax = plt.subplots(figsize=(8, 5))
         ax.hist(X[feature_name], bins="auto", color="steelblue", edgecolor="white")
 
-        vlines = list(
-            self.get_ranges()
-            .loc[feature_name]
-            .drop("extreme_high", axis=0)
-            .map(lambda x: x[1])
-        )
-        vline_labels = ["ext_low", "low", "high", "ext_high"]
-        vline_labels_dict = {v: label for (v, label) in zip(vlines, vline_labels)}
+        vlines = self.bin_edges_[feature_name][1:-1]
+        short_labels = {
+            "extreme_low": "ext_low",
+            "low": "low",
+            "medium": "high",
+            "high": "ext_high",
+        }
+        vline_labels_dict = {
+            v: short_labels[label]
+            for v, label in zip(vlines, self.bin_labels_[feature_name])
+        }
 
         data_min, data_max = X[feature_name].min(), X[feature_name].max()
         visible_vlines = [v for v in vlines if data_min <= v <= data_max]
