@@ -21,8 +21,8 @@ from dissertation_project.transforms import (
 
 
 def make_aleph_pipeline(
-    radiomics_cols: Sequence[str] | None = None,
     *,
+    radiomics_cols: Sequence[str] | None = None,
     cov_threshold: float = 0.1,
     corr_threshold: float = 0.90,
     score_map: dict[str, int] | None = None,
@@ -51,6 +51,8 @@ def make_aleph_pipeline(
     if score_map is None and radiomics_cols is not None:
         score_map = {col: i for i, col in enumerate(radiomics_cols)}
 
+    binner = ExtremeAwareBinner(k=k)
+
     classifier = AlephClassifier(
         radiomics_cols=radiomics_cols, verbose=verbose, **aleph_params
     )
@@ -67,7 +69,7 @@ def make_aleph_pipeline(
                     verbose=verbose,
                 ),
             ),
-            ("binner", ExtremeAwareBinner(k=k)),
+            ("binner", binner),
             ("aleph", classifier),
         ]
     )
