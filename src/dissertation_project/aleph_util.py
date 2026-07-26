@@ -496,6 +496,7 @@ class AlephClassifier(ClassifierMixin, BaseEstimator):
 
         io_path = Path(self.io_path)
         io_path.mkdir(parents=True, exist_ok=True)
+        self._copy_aleph(io_path)
         train_filename = io_path / f"train_{program_name}.pl"
         theory_filename = io_path / f"theory_{program_name}.txt"
         constructor.construct_train_program(
@@ -603,3 +604,10 @@ class AlephClassifier(ClassifierMixin, BaseEstimator):
             n += 1
 
         return path
+
+    @staticmethod
+    def _copy_aleph(io_path: Path) -> None:
+        src = Path("aleph.pl")
+        dst = io_path / "aleph.pl"
+        if not dst.is_file():
+            dst.write_bytes(src.read_bytes())
