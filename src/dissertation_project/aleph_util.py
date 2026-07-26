@@ -151,6 +151,7 @@ class AlephConstructorCBISDDSM:
         clinical_features = (
             list(breast_features) + list(lesion_features) if use_clinical else []
         )
+        clinical_features = [f for f in clinical_features if f in data.columns]
         lesion_fact_features = clinical_features + list(radiomics_cols)
 
         feature_configs = {

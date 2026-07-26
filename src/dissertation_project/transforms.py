@@ -1,9 +1,11 @@
 import pandas as pd
 import numpy as np
+from optbinning import BinningProcess
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.utils.validation import check_is_fitted
+from sklearn.preprocessing import LabelEncoder
 import matplotlib.pyplot as plt
-from typing import Self, Sequence
+from typing import Any, Self, Sequence
 from numpy.typing import ArrayLike
 
 
@@ -332,3 +334,88 @@ class ExtremeAwareBinner(TransformerMixin, BaseEstimator):
         ax.set_title(f"{feature_name}")
         plt.tight_layout()
         plt.show()
+
+
+class DynamicBinningProcess(TransformerMixin, BaseEstimator):
+    """
+    Wraps optbinning's BinningProcess to discretize numerical columns only.
+    categorical_variables are left completely untouched (passed through as-is);
+    binned numerical columns are relabeled to generic ordinal levels
+    ("level1", "level2", ...) rather than optbinning's raw bin edges/WoE, since
+    Aleph mode declarations require categorical, not continuous, values and
+    interval-style labels aren't valid Prolog atoms.
+
+    variable_names are resolved from X.columns at fit time rather than fixed
+    when the estimator is constructed. This lets it sit downstream of
+    feature-selection steps in a Pipeline (e.g. RobustCOVThreshold,
+    HighCorrelationFilter) whose surviving columns aren't known until those
+    steps are fit.
+
+    Args:
+        categorical_variables: Column names to leave untouched (not binned).
+            Names not present in X at fit time are ignored.
+        **binning_kwargs: Forwarded to optbinning.BinningProcess (e.g. max_n_bins).
+    """
+
+    def __init__(
+        self,
+        categorical_variables: Sequence[str] | None = None,
+        **binning_kwargs: Any,
+    ) -> None:
+        self.categorical_variables = categorical_variables
+        self.binning_kwargs = binning_kwargs
+
+    def fit(self, X: pd.DataFrame, y: ArrayLike | None = None) -> Self:
+        X = self._validate_df(X)
+        self.categorical_variables_ = [
+            c for c in (self.categorical_variables or []) if c in X.columns
+        ]
+        self.numerical_variables_ = [
+            c for c in X.columns if c not in set(self.categorical_variables_)
+        ]
+        self.feature_names_in_ = X.columns.to_list()
+
+        le = LabelEncoder()
+        # Convery y to ints
+        y_ints = le.fit_transform(y)
+
+        self.binning_process_ = BinningProcess(
+            variable_names=self.numerical_variables_,
+            **self.binning_kwargs,
+        )
+        self.binning_process_.fit(X[self.numerical_variables_], y_ints)
+        return self
+
+    def transform(self, X: pd.DataFrame) -> pd.DataFrame:
+        check_is_fitted(self, "binning_process_")
+        X = self._validate_df(X)
+
+        indices = self.binning_process_.transform(
+            X[self.numerical_variables_], metric="indices"
+        )
+        levels = indices.astype(int).add(1).astype(str).radd("level")
+
+        result = pd.concat([levels, X[self.categorical_variables_]], axis=1)
+        return result[self.feature_names_in_]
+
+    def get_feature_names_out(
+        self, input_features: Sequence[str] | None = None
+    ) -> Sequence[str]:
+        check_is_fitted(self, "feature_names_in_")
+        return self.feature_names_in_
+
+    def __getattr__(self, name: str) -> Any:
+        # Forwards get_ranges(), summary(), etc. to the fitted BinningProcess.
+        try:
+            binning_process = self.__dict__["binning_process_"]
+        except KeyError as e:
+            raise AttributeError(name) from e
+        return getattr(binning_process, name)
+
+    @staticmethod
+    def _validate_df(X: pd.DataFrame) -> pd.DataFrame:
+        if not isinstance(X, pd.DataFrame):
+            raise TypeError(
+                "DynamicBinningProcess requires a pandas DataFrame as input."
+            )
+        return X
