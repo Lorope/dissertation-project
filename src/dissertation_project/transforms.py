@@ -436,7 +436,7 @@ class MultiHotEncoder(TransformerMixin, BaseEstimator):
         columns = self.columns or X.select_dtypes(exclude="number").columns.tolist()
         self.columns_ = columns
         self.tokens_ = {
-            col: sorted(set(X[col].dropna().str.split(self.sep).sum()))
+            col: sorted(set(X[col].dropna().astype(object).str.split(self.sep).sum()))
             for col in columns
         }
         return self
@@ -445,7 +445,7 @@ class MultiHotEncoder(TransformerMixin, BaseEstimator):
         check_is_fitted(self, "tokens_")
         new_cols = {}
         for col, tokens in self.tokens_.items():
-            split = X[col].str.split(self.sep)
+            split = X[col].astype(object).str.split(self.sep)
             for tok in tokens:
                 new_cols[f"{col}_{tok}"] = split.apply(
                     lambda vals, tok=tok: tok in vals
