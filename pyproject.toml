@@ -22,6 +22,7 @@ dependencies = [
     "tqdm>=4.67.3",
     "pyswip",
     "optbinning>=0.20.0",
+    "rulefit>=0.3.1",
 ]
 
 [project.scripts]
@@ -81,5 +82,5 @@ strict_equality = true
 exclude_gitignore = true
 
 [[tool.mypy.overrides]]
-module = ["radiomics", "sklearn.*", "optbinning", "catboost"]
+module = ["radiomics", "sklearn.*", "optbinning", "catboost", "rulefit"]
 ignore_missing_imports = true

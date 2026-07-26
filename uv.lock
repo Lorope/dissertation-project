@@ -479,6 +479,7 @@ dependencies = [
     { name = "pygol" },
     { name = "pyradiomics" },
     { name = "pyswip" },
+    { name = "rulefit" },
     { name = "scikit-learn" },
     { name = "tqdm" },
 ]
@@ -509,6 +510,7 @@ requires-dist = [
     { name = "pygol", git = "https://github.com/danyvarghese/PyGol.git?rev=94d0abf" },
     { name = "pyradiomics", git = "https://github.com/AIM-Harvard/pyradiomics.git?rev=8ed5793" },
     { name = "pyswip", editable = "pyswip" },
+    { name = "rulefit", specifier = ">=0.3.1" },
     { name = "scikit-learn", specifier = "<=1.7.2" },
     { name = "tqdm", specifier = ">=4.67.3" },
 ]
@@ -2232,6 +2234,17 @@ sdist = { url = "https://files.pythonhosted.org/packages/c7/3b/ebda527b56beb90cb
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b8/0c/51f6841f1d84f404f92463fc2b1ba0da357ca1e3db6b7fbda26956c3b82a/ruamel_yaml-0.19.1-py3-none-any.whl", hash = "sha256:27592957fedf6e0b62f281e96effd28043345e0e66001f97683aa9a40c667c93", size = 118102, upload-time = "2026-01-02T16:50:29.201Z" },
 ]
+
+[[package]]
+name = "rulefit"
+version = "0.3.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+    { name = "pandas" },
+    { name = "scikit-learn" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/7f/c3/fe346330bc109056f6eb53107b82e6c32feb87caf062f41f14e530ede706/rulefit-0.3.1.tar.gz", hash = "sha256:623ae22758c0dd6f77a50dd2fcbb1977c063df59431220a7d4b0f04582ad3c4f", size = 25047, upload-time = "2020-06-11T14:17:51.461Z" }
 
 [[package]]
 name = "scikit-learn"

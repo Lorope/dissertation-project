@@ -7,7 +7,10 @@ from sklearn.svm import SVC
 from sklearn.tree import DecisionTreeClassifier
 
 from dissertation_project.aleph_util import AlephClassifier
-from dissertation_project.models import CatBoostDataFrameClassifier
+from dissertation_project.models import (
+    CatBoostDataFrameClassifier,
+    RuleFitDataFrameClassifier,
+)
 from dissertation_project.transforms import (
     DynamicBinningProcess,
     ExtremeAwareBinner,
@@ -141,6 +144,43 @@ def make_catboost_pipeline(
                 ),
             ),
             ("binner", ExtremeAwareBinner(k=k)),
+            ("clf", classifier),
+        ]
+    )
+
+
+def make_rulefit_pipeline(
+    *,
+    radiomics_cols: Sequence[str] | None = None,
+    cov_threshold: float = 0.1,
+    corr_threshold: float = 0.90,
+    score_map: dict[str, int] | None = None,
+    k: float = 2.0,
+    verbose_transforms: bool = False,
+    **model_params: Any,
+) -> Pipeline:
+    if score_map is None and radiomics_cols is not None:
+        score_map = {col: i for i, col in enumerate(radiomics_cols)}
+
+    classifier = RuleFitDataFrameClassifier(**model_params)
+
+    return Pipeline(
+        [
+            (
+                "threshold",
+                RobustCOVThreshold(cov_threshold, verbose=verbose_transforms),
+            ),
+            (
+                "corr_filter",
+                HighCorrelationFilter(
+                    corr_threshold,
+                    columns=list(radiomics_cols) if radiomics_cols else None,
+                    score_map=score_map,
+                    verbose=verbose_transforms,
+                ),
+            ),
+            ("binner", ExtremeAwareBinner(k=k)),
+            ("onehot", MultiHotEncoder()),
             ("clf", classifier),
         ]
     )
