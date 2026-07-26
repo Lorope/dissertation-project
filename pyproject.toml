@@ -81,5 +81,5 @@ strict_equality = true
 exclude_gitignore = true
 
 [[tool.mypy.overrides]]
-module = ["radiomics", "sklearn.*", "optbinning"]
+module = ["radiomics", "sklearn.*", "optbinning", "catboost"]
 ignore_missing_imports = true
