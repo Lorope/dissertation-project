@@ -23,6 +23,7 @@ dependencies = [
     "pyswip",
     "optbinning>=0.20.0",
     "rulefit>=0.3.1",
+    "janus-swi>=1.5.3; sys_platform != 'linux'"
 ]
 
 [project.scripts]
