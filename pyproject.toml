@@ -23,8 +23,18 @@ dependencies = [
     "pyswip",
     "optbinning>=0.20.0",
     "rulefit>=0.3.1",
-    "janus-swi>=1.5.3; sys_platform != 'linux'"
 ]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.20.1",
+    "nb-clean>=4.0.1",
+    "pandas-stubs>=3.0.0.260204",
+    "pre-commit>=4.5.1",
+    "types-tqdm>=4.67.3.20260408",
+]
+
+janus = ["janus-swi>=1.5.3"]
 
 [project.scripts]
 dissertation_project = "dissertation_project.main:main"
@@ -46,15 +56,6 @@ members = [
 [build-system]
 requires = ["uv_build>=0.9.15,<0.10.0"]
 build-backend = "uv_build"
-
-[dependency-groups]
-dev = [
-    "mypy>=1.20.1",
-    "nb-clean>=4.0.1",
-    "pandas-stubs>=3.0.0.260204",
-    "pre-commit>=4.5.1",
-    "types-tqdm>=4.67.3.20260408",
-]
 
 [tool.mypy]
 mypy_path = ["src", "tests"]

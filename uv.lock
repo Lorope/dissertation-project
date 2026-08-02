@@ -465,7 +465,6 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "catboost" },
-    { name = "janus-swi", marker = "sys_platform != 'linux'" },
     { name = "jupyter" },
     { name = "matplotlib" },
     { name = "numpy" },
@@ -493,11 +492,13 @@ dev = [
     { name = "pre-commit" },
     { name = "types-tqdm" },
 ]
+janus = [
+    { name = "janus-swi" },
+]
 
 [package.metadata]
 requires-dist = [
     { name = "catboost", specifier = ">=1.2.10" },
-    { name = "janus-swi", marker = "sys_platform != 'linux'", specifier = ">=1.5.3" },
     { name = "jupyter", specifier = ">=1.1.1" },
     { name = "matplotlib", specifier = ">=3.10.8" },
     { name = "numpy", specifier = ">=2.4.4" },
@@ -525,6 +526,7 @@ dev = [
     { name = "pre-commit", specifier = ">=4.5.1" },
     { name = "types-tqdm", specifier = ">=4.67.3.20260408" },
 ]
+janus = [{ name = "janus-swi", specifier = ">=1.5.3" }]
 
 [[package]]
 name = "distlib"
