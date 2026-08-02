@@ -20,3 +20,7 @@ LICENSE
 **.info
 catboost_info/**
 **.pl
+**.n
+**.f
+negative_bottom_clause
+positive_bottom_clause
