@@ -406,6 +406,7 @@ class AlephClassifier(ClassifierMixin, BaseEstimator):
         use_clinical: bool = False,
         pos_label: object | None = None,
         verbose: bool = True,
+        clearup: bool = True,
     ) -> None:
         # Set the params directly to suit sklearn conventions
         self.io_path = io_path
@@ -425,6 +426,7 @@ class AlephClassifier(ClassifierMixin, BaseEstimator):
         self.use_clinical = use_clinical
         self.pos_label = pos_label
         self.verbose = verbose
+        self.clearup = clearup
 
     @property
     def settings_dict(self) -> dict[str, str | int | float | None]:
@@ -554,7 +556,8 @@ class AlephClassifier(ClassifierMixin, BaseEstimator):
                 )
 
         io_path = Path(self.io_path)
-        test_filename = io_path / f"test_{self.program_name_}.pl"
+        program_name = self.program_name_
+        test_filename = io_path / f"test_{program_name}.pl"
         test_filename = self._get_unique_filename(test_filename)
         constructor.construct_test_program(
             examples=examples, theory=self.theory_, filename=test_filename
@@ -567,6 +570,10 @@ class AlephClassifier(ClassifierMixin, BaseEstimator):
                 predictions.append(
                     int(len(list(prolog.query(f"malignant({example})"))) > 0)
                 )
+
+        # Optionally clean up files
+        if self.clearup:
+            self._clear_aleph_dir(io_path, program_name)
 
         # Map Aleph's 0/1 outcome back onto the caller's own class labels.
         return self._label_lookup_[np.asarray(predictions, dtype=int)]
@@ -619,3 +626,10 @@ class AlephClassifier(ClassifierMixin, BaseEstimator):
         dst = io_path / "aleph.pl"
         if not dst.is_file():
             dst.write_bytes(src.read_bytes())
+
+    @staticmethod
+    def _clear_aleph_dir(io_path: Path, program_name: str) -> None:
+        """Remove all filed for the given program."""
+        for path in io_path.iterdir():
+            if path.is_file() and program_name in path.name:
+                path.unlink()
