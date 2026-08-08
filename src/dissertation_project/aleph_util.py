@@ -514,8 +514,9 @@ class AlephClassifier(ClassifierMixin, BaseEstimator):
                 train_filename,
                 "-g",
                 induce_command,
+                # Guard against write_rules failing
                 "-g",
-                f"aleph:write_rules('{theory_filename}',{program_name})",
+                f"(aleph:write_rules('{theory_filename}',{program_name}) -> true ; true)",
                 "-t",
                 "halt",
             ],
@@ -536,6 +537,7 @@ class AlephClassifier(ClassifierMixin, BaseEstimator):
         self.theory_list_ = theory_list
         self.program_name_ = program_name
         self.theory_ = theory
+        self.n_rules_ = len(theory_list)
 
         return self
 
@@ -576,7 +578,12 @@ class AlephClassifier(ClassifierMixin, BaseEstimator):
     def _parse_theory(file: str | Path = "theory.txt") -> list[str]:
         """
         Convert output of aleph theory into a string.
+
+        A missing file means induce produced no rules at all, so write_rules
+        never wrote one: that is an empty theory, not an error.
         """
+        if not Path(file).is_file():
+            return []
 
         theory_list = []
         buffer = ""

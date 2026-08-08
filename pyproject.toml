@@ -62,6 +62,7 @@ mypy_path = ["src", "tests"]
 exclude = [
     "^cbis-ddsm-r/",
     "^pyswip/",
+    "^Popper/",
 ]
 
 # see https://justincaustin.com/blog/mypy-tips-and-tricks/
