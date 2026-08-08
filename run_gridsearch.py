@@ -2,7 +2,6 @@ from dissertation_project.pipeline import (
     make_aleph_pipeline,
 )
 import joblib
-from joblib import parallel_config
 import pandas as pd
 
 from sklearn.model_selection import (
@@ -101,8 +100,7 @@ clf = GridSearchCV(
     verbose=3,
 )
 
-with parallel_config(backend="threading"):
-    clf.fit(X_train, y_train, groups=groups.iloc[train_idx])
+clf.fit(X_train, y_train, groups=groups)
 
 # Save
 joblib.dump(clf, "fitted_aleph.joblib")
