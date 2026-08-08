@@ -402,6 +402,10 @@ class AlephClassifier(ClassifierMixin, BaseEstimator):
         i: int = 2,
         m: float | None = None,
         nodes: int | None = None,
+        samplesize: int = 0,
+        caching: Literal["true", "false"] = "false",
+        cache_clauselength: int | None = None,
+        lazy_negs: Literal["true", "false"] = "false",
         radiomics_cols: Sequence[str] | None = None,
         use_clinical: bool = False,
         pos_label: object | None = None,
@@ -422,6 +426,12 @@ class AlephClassifier(ClassifierMixin, BaseEstimator):
         self.i = i
         self.m = m
         self.nodes = nodes
+        self.samplesize = samplesize
+        self.caching = caching
+        self.cache_clauselength = (
+            cache_clauselength if cache_clauselength else clauselength
+        )
+        self.lazy_negs = lazy_negs
         self.radiomics_cols = radiomics_cols
         self.use_clinical = use_clinical
         self.pos_label = pos_label
