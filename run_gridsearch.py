@@ -1,6 +1,7 @@
 from dissertation_project.pipeline import (
     make_aleph_pipeline,
 )
+from contextlib import redirect_stdout
 import joblib
 import pandas as pd
 
@@ -90,17 +91,18 @@ scoring = ["precision_macro", "recall_macro", "accuracy", "balanced_accuracy"]
 
 groups = data["patient_id"]
 
-clf = GridSearchCV(
-    estimator=pipe,
-    param_grid=parameter_grid,
-    scoring=scoring,
-    cv=cv,
-    n_jobs=-1,
-    refit="balanced_accuracy",  # Refit the model on the whole dataset with best params according to this scoring (accuracy)
-    verbose=2,
-)
 
-clf.fit(X, y, groups=groups)
+with open("gridsearch.log", "w") as f, redirect_stdout(f):
+    clf = GridSearchCV(
+        estimator=pipe,
+        param_grid=parameter_grid,
+        scoring=scoring,
+        cv=cv,
+        n_jobs=-1,
+        refit="balanced_accuracy",  # Refit the model on the whole dataset with best params according to this scoring (accuracy)
+        verbose=2,
+    )
+    clf.fit(X, y, groups=groups)
 
 # Save
 joblib.dump(clf, "fitted_aleph.joblib")
