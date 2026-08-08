@@ -88,8 +88,6 @@ cv = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=0)
 
 scoring = ["precision_macro", "recall_macro", "accuracy", "balanced_accuracy"]
 
-groups = data["patient_id"]
-
 clf = GridSearchCV(
     estimator=pipe,
     param_grid=parameter_grid,
@@ -100,7 +98,7 @@ clf = GridSearchCV(
     verbose=3,
 )
 
-clf.fit(X_train, y_train, groups=groups)
+clf.fit(X_train, y_train, groups=groups.iloc[train_idx])
 
 # Save
 joblib.dump(clf, "fitted_aleph.joblib")
