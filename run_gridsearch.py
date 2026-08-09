@@ -72,6 +72,7 @@ pipe = make_aleph_pipeline(
         "caching": "true",
         "lazy_negs": "true",
         "samplesize": 3,
+        "use_clinical": True,
     },
 )
 
