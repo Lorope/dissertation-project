@@ -2,8 +2,8 @@ from dissertation_project.pipeline import (
     make_aleph_pipeline,
 )
 import joblib
+import numpy as np
 import pandas as pd
-
 from sklearn.model_selection import (
     GridSearchCV,
     GroupShuffleSplit,
@@ -63,6 +63,7 @@ print("test: ", y_test.value_counts().to_dict())
 # Do grid search CV on X_train
 
 
+categorical_variables = X.select_dtypes(exclude=np.number).columns.to_list()
 pipe = make_aleph_pipeline(
     radiomics_cols=radiomics_cols,
     bin_type="optbin",
@@ -72,14 +73,18 @@ pipe = make_aleph_pipeline(
         "lazy_negs": "true",
         "use_clinical": True,
     },
+    optbin_params={
+        "categorical_variables": categorical_variables,
+        "max_n_bins": 5,
+    },
 )
 
 parameter_grid = {
     "aleph__search": ["bf", "heuristic"],
     "aleph__minacc": [0.65, 0.70],
-    "aleph__clauselength": [3, 5, 8],
+    "aleph__clauselength": [3, 5],
     "aleph__evalfn": ["coverage", "laplace", "compression", "wracc", "auto_m"],
-    "aleph__noise": [3, 10, 30],
+    "aleph__noise": [3, 10, 30, 50],
 }
 
 cv = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=0)
@@ -100,4 +105,4 @@ clf = GridSearchCV(
 clf.fit(X_train, y_train, groups=groups.iloc[train_idx])
 
 # Save
-joblib.dump(clf, "fitted_aleph_noise_variation.joblib")
+joblib.dump(clf, "fitted_aleph_noise_variation_2.joblib")
