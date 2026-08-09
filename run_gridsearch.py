@@ -102,4 +102,4 @@ clf = GridSearchCV(
 clf.fit(X_train, y_train, groups=groups.iloc[train_idx])
 
 # Save
-joblib.dump(clf, "fitted_aleph.joblib")
+joblib.dump(clf, "fitted_aleph_clinical.joblib")
