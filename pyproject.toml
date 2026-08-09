@@ -23,6 +23,7 @@ dependencies = [
     "pyswip",
     "optbinning>=0.20.0",
     "rulefit>=0.3.1",
+    "loguru>=0.7.3",
 ]
 
 [dependency-groups]

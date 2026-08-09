@@ -466,6 +466,7 @@ source = { editable = "." }
 dependencies = [
     { name = "catboost" },
     { name = "jupyter" },
+    { name = "loguru" },
     { name = "matplotlib" },
     { name = "numpy" },
     { name = "opencv-python" },
@@ -500,6 +501,7 @@ janus = [
 requires-dist = [
     { name = "catboost", specifier = ">=1.2.10" },
     { name = "jupyter", specifier = ">=1.1.1" },
+    { name = "loguru", specifier = ">=0.7.3" },
     { name = "matplotlib", specifier = ">=3.10.8" },
     { name = "numpy", specifier = ">=2.4.4" },
     { name = "opencv-python", specifier = ">=4.13.0.92" },
