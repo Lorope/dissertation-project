@@ -9,6 +9,83 @@ from typing import Any, Self, Sequence
 from numpy.typing import ArrayLike
 
 
+class FeatureSetSelector(TransformerMixin, BaseEstimator):
+    """
+    Keeps or drops whole feature blocks: radiomics and clinical.
+
+    Belongs at the beginning of a Pipeline so that "radiomics only" / "clinical
+    only" is part of the estimator rather than something done to X beforehand.
+
+    Args:
+        use_radiomics: Whether to keep the radiomics block. Default=True
+        use_clinical: Whether to keep the clinical block. Default=True
+        radiomics_cols: Radiomics column names. If None, columns whose name
+            contains "original" (the PyRadiomics prefix).
+        clinical_cols: Clinical column names. If None, every column that isn't
+            radiomics. Names absent from X are ignored.
+    """
+
+    def __init__(
+        self,
+        use_radiomics: bool = True,
+        use_clinical: bool = True,
+        radiomics_cols: Sequence[str] | None = None,
+        clinical_cols: Sequence[str] | None = None,
+    ) -> None:
+        self.use_radiomics = use_radiomics
+        self.use_clinical = use_clinical
+        self.radiomics_cols = radiomics_cols
+        self.clinical_cols = clinical_cols
+
+    def fit(self, X: pd.DataFrame, y: ArrayLike | None = None) -> Self:
+        X = self._validate_df(X)
+        if not (self.use_radiomics or self.use_clinical):
+            raise ValueError(
+                "use_radiomics and use_clinical are both False: no features left."
+            )
+
+        if self.radiomics_cols is not None:
+            radiomics = {c for c in self.radiomics_cols if c in X.columns}
+        else:
+            radiomics = {c for c in X.columns if "original" in c}
+
+        if self.clinical_cols is not None:
+            clinical = {c for c in self.clinical_cols if c in X.columns}
+        else:
+            clinical = set(X.columns) - radiomics
+
+        features_to_drop = set()
+        if not self.use_radiomics:
+            features_to_drop |= radiomics
+        if not self.use_clinical:
+            features_to_drop |= clinical
+
+        self.features_to_drop_ = sorted(features_to_drop)
+        self.features_to_keep_ = [c for c in X.columns if c not in features_to_drop]
+        if not self.features_to_keep_:
+            raise ValueError("FeatureSetSelector dropped every column.")
+
+        self.feature_names_in_ = X.columns.to_list()
+        return self
+
+    def transform(self, X: pd.DataFrame) -> pd.DataFrame:
+        check_is_fitted(self, "features_to_keep_")
+        X = self._validate_df(X)
+        return X[self.features_to_keep_]
+
+    def get_feature_names_out(
+        self, input_features: Sequence[str] | None = None
+    ) -> Sequence[str]:
+        check_is_fitted(self, "features_to_keep_")
+        return self.features_to_keep_
+
+    @staticmethod
+    def _validate_df(X: pd.DataFrame) -> pd.DataFrame:
+        if not isinstance(X, pd.DataFrame):
+            raise TypeError("FeatureSetSelector requires a pandas DataFrame as input.")
+        return X
+
+
 class RobustCOVThreshold(TransformerMixin, BaseEstimator):
     """
     Drops features with low robust coefficient of variation
@@ -389,6 +466,11 @@ class DynamicBinningProcess(TransformerMixin, BaseEstimator):
     def transform(self, X: pd.DataFrame) -> pd.DataFrame:
         check_is_fitted(self, "binning_process_")
         X = self._validate_df(X)
+
+        if not self.numerical_variables_:
+            # Nothing to bin (every column was declared categorical);
+            # optbinning would hand back an empty ndarray here.
+            return X[self.feature_names_in_]
 
         indices = self.binning_process_.transform(
             X[self.numerical_variables_], metric="indices"
