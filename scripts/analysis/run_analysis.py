@@ -1,0 +1,1 @@
+"""Run all analysis sequentially."""
