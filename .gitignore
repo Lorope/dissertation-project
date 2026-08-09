@@ -26,3 +26,6 @@ negative_bottom_clause
 positive_bottom_clause
 **.joblib
 **.log
+**pkl
+**.npy
+**.npx

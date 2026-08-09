@@ -1,1 +1,123 @@
 """Split into X/y train/test, and save."""
+
+from dissertation_project.constants import CBIS_DDSM_R_CSV_PATH, SAVED_DATA_PATH
+from loguru import logger
+import numpy as np
+import pandas as pd
+import pickle
+from sklearn.model_selection import (
+    GroupShuffleSplit,
+)
+
+
+def load_and_preprocess_data(exclude_lesion_types: str = "calc") -> pd.DataFrame:
+    data = pd.read_csv(CBIS_DDSM_R_CSV_PATH, index_col="Unnamed: 0")
+
+    # Drop null columns
+    data = data.dropna(axis=1, how="all")
+    # Fill missing values
+    data = data.fillna("missing")
+
+    # Coerce targets to two classes for Aleph (benign-without-callback counts as benign)
+    data["pathology"] = data["pathology"].replace("BENIGN_WITHOUT_CALLBACK", "BENIGN")
+
+    # Drop identifiers/paths that are not features
+    data = data.drop(
+        columns=[
+            "abnormality_id",
+            "assessment",
+            "image_file_path",
+            "ROI_mask_file_path",
+            "cropped_image_file_path",
+        ]
+    ).reset_index(drop=True)
+
+    if exclude_lesion_types == "calc":
+        data = data[data["abnormality_type"] == "calcification"]
+    elif exclude_lesion_types == "mass":
+        data = data[data["abnormality_type"] != "calcification"]
+    else:
+        raise ValueError(f"Invalid lesion type to exclude: {exclude_lesion_types}")
+
+    radiomics_cols = [c for c in data.columns if "original" in c]
+    clinical_cols = [
+        c
+        for c in data.columns
+        if (("original" not in c) and (c not in ["pathology", "patient_id"]))
+    ]
+    print(clinical_cols)
+
+    # TODO Change this to say "number of lesions in different views", unless doing true lesion-level
+    logger.info(f"{data.shape[0]} lesions, {len(radiomics_cols)} radiomics features")
+
+    with open(SAVED_DATA_PATH / "radiomics_cols.pkl", "wb") as f:
+        pickle.dump(radiomics_cols, f)
+
+    with open(SAVED_DATA_PATH / "clinical_cols.pkl", "wb") as f:
+        pickle.dump(clinical_cols, f)
+
+    logger.info(f"Saved `clinical_cols` and `radiomics_cols` to {SAVED_DATA_PATH}")
+
+    return data
+
+
+def split_data(data: pd.DataFrame) -> dict[str, pd.DataFrame | pd.Series | np.ndarray]:
+    X_train: pd.DataFrame
+    X_test: pd.DataFrame
+    y_train: pd.Series
+    y_test: pd.Series
+    train_idx: np.ndarray
+    test_idx: np.ndarray
+
+    X: pd.DataFrame = data.drop(columns=["patient_id", "pathology"])
+    y: pd.Series = data["pathology"]
+    groups = data["patient_id"]
+
+    splitter = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=40)
+    train_idx, test_idx = next(splitter.split(X, y, groups))
+
+    X_train, X_test = X.iloc[train_idx], X.iloc[test_idx]
+    y_train, y_test = y.iloc[train_idx], y.iloc[test_idx]
+
+    assert set(groups.iloc[train_idx]).isdisjoint(groups.iloc[test_idx]), (
+        "Train and test indexes overlap. They should not."
+    )
+
+    # TODO Change this to say "number of lesions in different views", unless doing true lesion-level
+    logger.info(f"train {len(X_train)} lesions, test {len(X_test)} lesions")
+    logger.info(
+        f"train: {y_train.value_counts().to_dict()}",
+    )
+    logger.info(f"test: {y_test.value_counts().to_dict()}")
+
+    # Save data to disk
+    X_train.to_pickle(SAVED_DATA_PATH / "X_train.pkl")
+    y_train.to_pickle(SAVED_DATA_PATH / "y_train.pkl")
+    np.save(SAVED_DATA_PATH / "train_idx.npy", train_idx)
+    X_test.to_pickle(SAVED_DATA_PATH / "X_test.pkl")
+    y_test.to_pickle(SAVED_DATA_PATH / "y_test.pkl")
+    np.save(SAVED_DATA_PATH / "test_idx.npy", test_idx)
+
+    logger.info(f"Data saved to {SAVED_DATA_PATH}.")
+
+    return {
+        "X_train": X_train,
+        "y_train": y_train,
+        "train_idx": train_idx,
+        "X_test": X_test,
+        "y_test": y_test,
+        "test_idx": test_idx,
+    }
+
+
+def prepare_data(
+    exclude_lesion_types: str = "calc",
+) -> dict[str, pd.DataFrame | pd.Series | np.ndarray]:
+    SAVED_DATA_PATH.mkdir(parents=True, exist_ok=True)
+    return split_data(
+        data=load_and_preprocess_data(exclude_lesion_types=exclude_lesion_types)
+    )
+
+
+if __name__ == "__main__":
+    prepare_data()
