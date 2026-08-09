@@ -65,23 +65,21 @@ print("test: ", y_test.value_counts().to_dict())
 
 pipe = make_aleph_pipeline(
     radiomics_cols=radiomics_cols,
-    bin_type="eab",
+    bin_type="optbin",
     aleph_params={
-        "noise": 3,
         "minpos": 8,
         "caching": "true",
         "lazy_negs": "true",
-        "samplesize": 3,
         "use_clinical": True,
     },
 )
 
 parameter_grid = {
     "aleph__search": ["bf", "heuristic"],
-    "aleph__minacc": [0.65, 0.70, 0.75],
-    "aleph__clauselength": [5, 8, 10],
-    "aleph__induce_type": ["induce", "induce_cover", "induce_max"],
+    "aleph__minacc": [0.65, 0.70],
+    "aleph__clauselength": [3, 5, 8],
     "aleph__evalfn": ["coverage", "laplace", "compression", "wracc", "auto_m"],
+    "aleph__noise": [3, 10, 30],
 }
 
 cv = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=0)
@@ -102,4 +100,4 @@ clf = GridSearchCV(
 clf.fit(X_train, y_train, groups=groups.iloc[train_idx])
 
 # Save
-joblib.dump(clf, "fitted_aleph_clinical.joblib")
+joblib.dump(clf, "fitted_aleph_noise_variation.joblib")
