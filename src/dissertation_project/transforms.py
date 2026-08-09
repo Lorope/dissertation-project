@@ -404,8 +404,26 @@ class DynamicBinningProcess(TransformerMixin, BaseEstimator):
         check_is_fitted(self, "feature_names_in_")
         return self.feature_names_in_
 
+    def get_ranges(self) -> pd.DataFrame:
+        """
+        The interval each generic level label stands for, per binned feature.
+        """
+        check_is_fitted(self, "binning_process_")
+
+        ranges = {}
+        for col in self.numerical_variables_:
+            optb = self.binning_process_.get_binned_variable(col)
+            # build() appends Special/Missing/Totals rows after the real bins.
+            bins = optb.binning_table.build()["Bin"].iloc[: len(optb.splits) + 1]
+            ranges[col] = {f"level{i + 1}": b for i, b in enumerate(bins)}
+
+        n_levels = max((len(r) for r in ranges.values()), default=0)
+        columns = [f"level{i + 1}" for i in range(n_levels)]
+        return pd.DataFrame(ranges).T.reindex(columns=columns)
+
     def __getattr__(self, name: str) -> Any:
-        # Forwards get_ranges(), summary(), etc. to the fitted BinningProcess.
+        # Forwards summary(), get_binned_variable(), etc. to the fitted
+        # BinningProcess.
         try:
             binning_process = self.__dict__["binning_process_"]
         except KeyError as e:
