@@ -1,13 +1,13 @@
 """Split into X/y train/test, and save."""
 
-from dissertation_project.constants import CBIS_DDSM_R_CSV_PATH, SAVED_DATA_PATH
-from loguru import logger
+import pickle
+
 import numpy as np
 import pandas as pd
-import pickle
-from sklearn.model_selection import (
-    GroupShuffleSplit,
-)
+from loguru import logger
+from sklearn.model_selection import GroupShuffleSplit
+
+from dissertation_project.constants import CBIS_DDSM_R_CSV_PATH, SAVED_DATA_PATH
 
 
 def load_and_preprocess_data(exclude_lesion_types: str = "calc") -> pd.DataFrame:
@@ -120,4 +120,5 @@ def prepare_data(
 
 
 if __name__ == "__main__":
-    prepare_data()
+    exclude_lesion_types = "calc"
+    prepare_data(exclude_lesion_types=exclude_lesion_types)

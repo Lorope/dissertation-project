@@ -1,4 +1,4 @@
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -64,11 +64,11 @@ def make_pipeline(
     clinical_cols: Sequence[str] | None = None,
     onehot: bool | None = None,
     verbose: bool = False,
-    thresh_filter_params: dict[str, Any] | None = None,
-    corr_filter_params: dict[str, Any] | None = None,
-    eab_params: dict[str, Any] | None = None,
-    optbin_params: dict[str, Any] | None = None,
-    model_params: dict[str, Any] | None = None,
+    thresh_filter_params: Mapping[str, Any] | None = None,
+    corr_filter_params: Mapping[str, Any] | None = None,
+    eab_params: Mapping[str, Any] | None = None,
+    optbin_params: Mapping[str, Any] | None = None,
+    model_params: Mapping[str, Any] | None = None,
 ) -> Pipeline:
     """
     Build a classification pipeline for one (model, binner, feature set) cell
