@@ -1,0 +1,121 @@
+
+\documentclass[12pt]{report}
+\usepackage[a4paper, margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{longtable}
+\usepackage{tocloft}
+\usepackage{natbib}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1em}
+\onehalfspacing
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{DISSERTATION Title as a running header}
+\lhead{}
+\cfoot{\thepage}
+
+\begin{document}
+
+%==================== Title Page ====================
+\begin{titlepage}
+\begin{center}
+    \vspace*{1cm}
+    \includegraphics[width=0.4\textwidth]{Figures/cluster.pdf}\\[1.5cm]
+
+    \Huge \textbf{[Insert Dissertation Title Here]} \\[1.5cm]
+
+    \Large \textbf{School of Computer Science and Electronic Engineering}\\[0.5cm]
+    \Large \textbf{MSc Data Science} \\[0.5cm]
+    \large Academic Year 2024--2025 \\[2cm]
+
+    \large A project report submitted by: \textbf{[Insert Full Name \& Student ID]} \\[0.5cm]
+    \large A project supervised by: \textbf{[Supervisor Name]} \\[1cm]
+
+    \large A report submitted in partial fulfilment of the requirement\\
+    for the degree of Master of Science\\[1cm]
+
+    University of Surrey\\
+    School of Computer Science and Electronic Engineering\\
+    Guildford, Surrey GU2 7XH, United Kingdom\\
+    Tel: +44 (0)1483 300800
+
+    \vfill
+\end{center}
+\end{titlepage}
+
+%==================== Abstract ====================
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\input{abstract}
+
+%==================== Highlights ====================
+\chapter*{Highlights}
+\addcontentsline{toc}{chapter}{Highlights}
+\begin{itemize}
+    \item Developed a novel machine learning model for predictive analytics.
+    \item Implemented data preprocessing techniques on real-world dataset.
+    \item Model achieved 92\% accuracy using ensemble techniques.
+    \item Compared multiple baseline models for benchmarking.
+    \item Results and models are reproducible via GitHub repository.
+\end{itemize}
+
+%==================== Acknowledgements ====================
+\chapter*{Acknowledgements}
+\addcontentsline{toc}{chapter}{Acknowledgements}
+\input{acknowledgements}
+
+\vspace{2cm}
+\noindent I certify that the work presented in the dissertation is my own unless referenced.\\[1cm]
+\noindent Signature: \rule{5cm}{0.4pt} \hfill Date: \rule{5cm}{0.4pt}
+
+\vspace{1cm}
+\noindent \textbf{Total Number of Words:} [Insert word count here]
+
+\cleardoublepage
+
+%==================== Table of Contents ====================
+\tableofcontents
+\listoftables
+\listoffigures
+\cleardoublepage
+
+%==================== Chapters ====================
+\chapter{Introduction}
+\input{chapter1}
+
+\chapter{Literature Review}
+% \input{chapter2}
+
+\chapter{Research Approach}
+% \input{chapter3}
+
+\chapter{Data Analysis}
+% \input{chapter4}
+
+\chapter{Discussion}
+% \input{chapter5}
+
+\chapter{Conclusion}
+% \input{chapter6}
+
+%==================== References ====================
+\bibliographystyle{plainnat}
+\bibliography{references}
+\addcontentsline{toc}{chapter}{References}
+
+%==================== Appendices ====================
+\appendix
+\chapter{Ethical Approval}
+% Include ethical approval letter if applicable
+
+\chapter{Other Appendices}
+% Supplementary material (surveys, data, etc.)
+
+\end{document}
