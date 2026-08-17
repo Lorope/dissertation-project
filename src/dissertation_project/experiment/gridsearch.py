@@ -69,7 +69,7 @@ def run_gridsearch_fit(
 
     clf.fit(X_train, y_train, groups=groups.iloc[train_idx])
 
-    pipe.fit(X_train, y_train)
+    # clf.fit(X_train, y_train)
 
     model_save_name = f"fitted_{model}"
     if use_clinical:
@@ -78,7 +78,7 @@ def run_gridsearch_fit(
         model_save_name += "_rad"
     model_save_name += ".joblib"
 
-    joblib.dump(pipe, SAVED_MODELS_PATH / model_save_name)
+    joblib.dump(clf, SAVED_MODELS_PATH / model_save_name)
 
 
 def run_aleph_gridsearch() -> None:
