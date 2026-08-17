@@ -12,6 +12,8 @@ CBIS_DDSM_R_CSV_PATH = (
 
 ARTIFACTS_PATH = PROJECT_PATH / "artifacts/"
 SAVED_DATA_PATH = ARTIFACTS_PATH / "data/"
+SAVED_MODELS_PATH = ARTIFACTS_PATH / "models/"
+SAVED_RESULTS_PATH = ARTIFACTS_PATH / "results/"
 
 
 class ModelDefaultParams:
@@ -22,21 +24,40 @@ class ModelDefaultParams:
             "lazy_negs": "true",
         }
     )
-    CATBOOST = MappingProxyType({"another_placeholder": False})
+    CATBOOST = MappingProxyType(
+        {
+            "random_seed": 0,
+            "verbose": False,
+            "iterations": 500,
+            # Recommended by CatBoost for small amounts of data
+            # (https://catboost.ai/docs/en/references/training-parameters/common#boosting_type)
+            "boosting_type": "Ordered",
+            # Gridsearch is already parallelised
+            "thread_count": 1,
+        }
+    )
     RANDOMFOREST = MappingProxyType({"placeholder": False})
     RULEFIT = MappingProxyType({"placeholder": True})
 
 
 class ModelParamGrid:
-    ALEPH = MappingProxyType(
-        {
-            "aleph__search": ["bf", "heuristic"],
-            "aleph__minacc": [0.65, 0.70],
-            "aleph__clauselength": [3, 5],
-            "aleph__evalfn": ["coverage", "laplace", "compression", "wracc", "auto_m"],
-            "aleph__noise": [3, 10, 30, 50],
-        }
-    )
+    ALEPH = {
+        "clf__search": ["bf", "heuristic"],
+        "clf__minacc": [0.65, 0.70],
+        "clf__clauselength": [3, 5],
+        "clf__evalfn": ["coverage", "laplace", "compression", "wracc", "auto_m"],
+        "clf__noise": [3, 10, 30, 50],
+    }
+    CATBOOST = {
+        "clf__depth": [4, 6],
+        "clf__learning_rate": [0.03, 0.06, 0.1],
+        "clf__l2_leaf_reg": [3, 10],
+        # 2  -> target-statistic (CTR) encoding for every column.
+        # 10 -> one-hot the 5-level binned radiomics, CTR only for the
+        #       higher-cardinality clinical columns.
+        "clf__one_hot_max_size": [2, 10],
+        "clf__auto_class_weights": [None, "Balanced"],
+    }
 
 
 class BinningDefaultParams:

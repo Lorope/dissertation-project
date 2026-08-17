@@ -97,6 +97,7 @@ def split_data(data: pd.DataFrame) -> dict[str, pd.DataFrame | pd.Series | np.nd
     X_test.to_pickle(SAVED_DATA_PATH / "X_test.pkl")
     y_test.to_pickle(SAVED_DATA_PATH / "y_test.pkl")
     np.save(SAVED_DATA_PATH / "test_idx.npy", test_idx)
+    groups.to_pickle(SAVED_DATA_PATH / "groups.pkl")
 
     logger.info(f"Data saved to {SAVED_DATA_PATH}.")
 
@@ -107,6 +108,7 @@ def split_data(data: pd.DataFrame) -> dict[str, pd.DataFrame | pd.Series | np.nd
         "X_test": X_test,
         "y_test": y_test,
         "test_idx": test_idx,
+        "groups": groups,
     }
 
 
@@ -117,6 +119,39 @@ def prepare_data(
     return split_data(
         data=load_and_preprocess_data(exclude_lesion_types=exclude_lesion_types)
     )
+
+
+def load_preprocessed_data() -> dict[
+    str, pd.DataFrame | pd.Series | np.ndarray | list[str]
+]:
+    try:
+        X_train: pd.DataFrame = pd.read_pickle(SAVED_DATA_PATH / "X_train.pkl")
+        y_train: pd.Series = pd.read_pickle(SAVED_DATA_PATH / "y_train.pkl")
+        train_idx: np.ndarray = np.load(SAVED_DATA_PATH / "train_idx.npy")
+
+        X_test: pd.DataFrame = pd.read_pickle(SAVED_DATA_PATH / "X_test.pkl")
+        y_test: pd.Series = pd.read_pickle(SAVED_DATA_PATH / "y_test.pkl")
+        test_idx: np.ndarray = np.load(SAVED_DATA_PATH / "test_idx.npy")
+
+        groups: pd.Series = pd.read_pickle(SAVED_DATA_PATH / "groups.pkl")
+        with open(SAVED_DATA_PATH / "radiomics_cols.pkl", "rb") as f:
+            radiomics_cols: list[str] = pickle.load(f)
+        with open(SAVED_DATA_PATH / "clinical_cols.pkl", "rb") as f:
+            clinical_cols: list[str] = pickle.load(f)
+    except FileNotFoundError as e:
+        raise FileNotFoundError(f"{e}\nTry running `data.py` first.")
+
+    return {
+        "X_train": X_train,
+        "y_train": y_train,
+        "train_idx": train_idx,
+        "X_test": X_test,
+        "y_test": y_test,
+        "test_idx": test_idx,
+        "groups": groups,
+        "radiomics_cols": radiomics_cols,
+        "clinical_cols": clinical_cols,
+    }
 
 
 if __name__ == "__main__":
