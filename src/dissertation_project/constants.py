@@ -49,13 +49,15 @@ class ModelParamGrid:
         "clf__noise": [3, 10, 30, 50],
     }
     CATBOOST = {
-        "clf__depth": [4, 6],
+        "clf__depth": [4, 6, 8],
         "clf__learning_rate": [0.03, 0.06, 0.1],
-        "clf__l2_leaf_reg": [3, 10],
+        "clf__l2_leaf_reg": [1, 3, 10],
         # 2  -> target-statistic (CTR) encoding for every column.
         # 10 -> one-hot the 5-level binned radiomics, CTR only for the
         #       higher-cardinality clinical columns.
         "clf__one_hot_max_size": [2, 10],
+        "clf__max_ctr_complexity": [1, 2],
+        "clf__boosting_type": ["Ordered", "Plain"],
         "clf__auto_class_weights": [None, "Balanced"],
     }
 
