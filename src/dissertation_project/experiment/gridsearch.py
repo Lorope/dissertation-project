@@ -127,7 +127,7 @@ if __name__ == "__main__":
     elif args.model == "catboost":
         model_params = ModelDefaultParams.CATBOOST
         parameter_grid = ModelParamGrid.CATBOOST
-    elif args.model == "randomforest":
+    elif args.model == "random_forest":
         model_params = ModelDefaultParams.RANDOMFOREST
         parameter_grid = ModelParamGrid.RANDOMFOREST
     else:
