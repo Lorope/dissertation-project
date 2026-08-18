@@ -36,7 +36,13 @@ class ModelDefaultParams:
             "thread_count": 1,
         }
     )
-    RANDOMFOREST = MappingProxyType({"placeholder": False})
+    RANDOMFOREST = MappingProxyType(
+        {
+            "n_estimators": 500,
+            "random_state": 0,
+            "n_jobs": 1,
+        }
+    )
     RULEFIT = MappingProxyType({"placeholder": True})
 
 
@@ -47,18 +53,33 @@ class ModelParamGrid:
         "clf__clauselength": [3, 5],
         "clf__evalfn": ["coverage", "laplace", "compression", "wracc", "auto_m"],
         "clf__noise": [3, 10, 30, 50],
+        # Extra thresholding search
+        "threshold__threshold": [0.05, 0.1],
+        "corr_filter__threshold": [0.9, 0.95],
     }
     CATBOOST = {
-        "clf__depth": [4, 6, 8],
+        "clf__depth": [4, 6],
         "clf__learning_rate": [0.03, 0.06, 0.1],
         "clf__l2_leaf_reg": [1, 3, 10],
         # 2  -> target-statistic (CTR) encoding for every column.
         # 10 -> one-hot the 5-level binned radiomics, CTR only for the
         #       higher-cardinality clinical columns.
         "clf__one_hot_max_size": [2, 10],
-        "clf__max_ctr_complexity": [1, 2],
+        "clf__max_ctr_complexity": [2, 4],
         "clf__boosting_type": ["Ordered", "Plain"],
         "clf__auto_class_weights": [None, "Balanced"],
+        # Extra thresholding search
+        "threshold__threshold": [0.05, 0.1],
+        "corr_filter__threshold": [0.9, 0.95],
+    }
+    RANDOMFOREST = {
+        "clf__max_features": ["sqrt", 0.3, 0.5, None],
+        "clf__min_samples_leaf": [1, 3, 5],
+        "clf__class_weight": [None, "balanced", "balanced_subsample"],
+        "clf__criterion": ["gini", "entropy"],
+        # Extra thresholding search
+        "threshold__threshold": [0.05, 0.1],
+        "corr_filter__threshold": [0.9, 0.95],
     }
 
 
