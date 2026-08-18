@@ -1,9 +1,7 @@
 """Constants for save paths, etc."""
 
 from pathlib import Path
-
 from types import MappingProxyType
-
 
 PROJECT_PATH = Path.cwd()
 CBIS_DDSM_R_CSV_PATH = (
@@ -44,43 +42,102 @@ class ModelDefaultParams:
         }
     )
     RULEFIT = MappingProxyType({"placeholder": True})
+    SVC = MappingProxyType(
+        {
+            "random_state": 0,
+            # Reduce calculations needed
+            "probability": False,
+            "cache_size": 500,
+            "max_iter": 5_000_000,
+        }
+    )
 
 
 class ModelParamGrid:
-    ALEPH = {
-        "clf__search": ["bf", "heuristic"],
-        "clf__minacc": [0.65, 0.70],
-        "clf__clauselength": [3, 5],
-        "clf__evalfn": ["coverage", "laplace", "compression", "wracc", "auto_m"],
-        "clf__noise": [3, 10, 30, 50],
-        # Extra thresholding search
-        "threshold__threshold": [0.05, 0.1],
-        "corr_filter__threshold": [0.9, 0.95],
-    }
-    CATBOOST = {
-        "clf__depth": [4, 6],
-        "clf__learning_rate": [0.03, 0.06, 0.1],
-        "clf__l2_leaf_reg": [1, 3, 10],
-        # 2  -> target-statistic (CTR) encoding for every column.
-        # 10 -> one-hot the 5-level binned radiomics, CTR only for the
-        #       higher-cardinality clinical columns.
-        "clf__one_hot_max_size": [2, 10],
-        "clf__max_ctr_complexity": [2, 4],
-        "clf__boosting_type": ["Ordered", "Plain"],
-        "clf__auto_class_weights": [None, "Balanced"],
-        # Extra thresholding search
-        "threshold__threshold": [0.05, 0.1],
-        "corr_filter__threshold": [0.9, 0.95],
-    }
-    RANDOMFOREST = {
-        "clf__max_features": ["sqrt", 0.3, 0.5, None],
-        "clf__min_samples_leaf": [1, 3, 5],
-        "clf__class_weight": [None, "balanced", "balanced_subsample"],
-        "clf__criterion": ["gini", "entropy"],
-        # Extra thresholding search
-        "threshold__threshold": [0.05, 0.1],
-        "corr_filter__threshold": [0.9, 0.95],
-    }
+    ALEPH = MappingProxyType(
+        {
+            "clf__search": ["bf", "heuristic"],
+            "clf__minacc": [0.65, 0.70],
+            "clf__clauselength": [3, 5],
+            "clf__evalfn": ["coverage", "laplace", "compression", "wracc", "auto_m"],
+            "clf__noise": [3, 10, 30, 50],
+            # Extra thresholding search
+            "threshold__threshold": [0.05, 0.1],
+            "corr_filter__threshold": [0.9, 0.95],
+        }
+    )
+    CATBOOST = MappingProxyType(
+        {
+            "clf__depth": [4, 6],
+            "clf__learning_rate": [0.03, 0.06, 0.1],
+            "clf__l2_leaf_reg": [1, 3, 10],
+            # 2  -> target-statistic (CTR) encoding for every column.
+            # 10 -> one-hot the 5-level binned radiomics, CTR only for the
+            #       higher-cardinality clinical columns.
+            "clf__one_hot_max_size": [2, 10],
+            "clf__max_ctr_complexity": [2, 4],
+            "clf__boosting_type": ["Ordered", "Plain"],
+            "clf__auto_class_weights": [None, "Balanced"],
+            # Extra thresholding search
+            "threshold__threshold": [0.05, 0.1],
+            "corr_filter__threshold": [0.9, 0.95],
+        }
+    )
+    RANDOMFOREST = MappingProxyType(
+        {
+            "clf__max_features": ["sqrt", 0.3, 0.5, None],
+            "clf__min_samples_leaf": [1, 3, 5],
+            "clf__class_weight": [None, "balanced", "balanced_subsample"],
+            "clf__criterion": ["gini", "entropy"],
+            # Extra thresholding search
+            "threshold__threshold": [0.05, 0.1],
+            "corr_filter__threshold": [0.9, 0.95],
+        }
+    )
+    SVC = (
+        MappingProxyType(
+            {
+                "clf__kernel": ["linear"],
+                "clf__C": [0.01, 0.1, 1, 10, 100],
+                "clf__class_weight": [None, "balanced"],
+                "threshold__threshold": [0.05, 0.1],
+                "corr_filter__threshold": [0.9, 0.95],
+            }
+        ),
+        MappingProxyType(
+            {
+                "clf__kernel": ["rbf"],
+                "clf__C": [0.01, 0.1, 1, 10, 100],
+                "clf__gamma": ["scale", 0.01, 0.1, 1],
+                "clf__class_weight": [None, "balanced"],
+                "threshold__threshold": [0.05, 0.1],
+                "corr_filter__threshold": [0.9, 0.95],
+            }
+        ),
+        MappingProxyType(
+            {
+                "clf__kernel": ["poly"],
+                "clf__degree": [2, 3, 4],
+                "clf__C": [0.01, 0.1, 1, 10, 100],
+                "clf__gamma": ["scale", 0.1],
+                "clf__coef0": [0.0, 1.0],
+                "clf__class_weight": [None, "balanced"],
+                "threshold__threshold": [0.05, 0.1],
+                "corr_filter__threshold": [0.9, 0.95],
+            }
+        ),
+        MappingProxyType(
+            {
+                "clf__kernel": ["sigmoid"],
+                "clf__C": [0.01, 0.1, 1, 10, 100],
+                "clf__gamma": ["scale", 0.01, 0.1, 1],
+                "clf__coef0": [0.0, 1.0],
+                "clf__class_weight": [None, "balanced"],
+                "threshold__threshold": [0.05, 0.1],
+                "corr_filter__threshold": [0.9, 0.95],
+            }
+        ),
+    )
 
 
 class BinningDefaultParams:

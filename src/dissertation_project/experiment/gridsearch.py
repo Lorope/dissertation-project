@@ -1,7 +1,7 @@
 import joblib
 import warnings
 from argparse import ArgumentParser
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any, cast
 
 import numpy as np
@@ -40,7 +40,7 @@ def run_gridsearch_fit(
     use_clinical: bool,
     model_params: Mapping[str, Any],
     optbin_params: Mapping[str, Any],
-    parameter_grid: Mapping[str, Any],
+    parameter_grid: Mapping[str, Any] | Sequence[Mapping[str, Any]],
 ) -> None:
     pipe = make_pipeline(
         model=model,
@@ -121,15 +121,20 @@ if __name__ == "__main__":
 
     data_dict = load_preprocessed_data()
 
+    parameter_grid: Mapping[str, Any] | Sequence[Mapping[str, Any]]
+
     if args.model == "aleph":
         model_params = ModelDefaultParams.ALEPH
-        parameter_grid = ModelParamGrid.ALEPH
+        parameter_grid = dict(ModelParamGrid.ALEPH)
     elif args.model == "catboost":
         model_params = ModelDefaultParams.CATBOOST
-        parameter_grid = ModelParamGrid.CATBOOST
+        parameter_grid = dict(ModelParamGrid.CATBOOST)
     elif args.model == "random_forest":
         model_params = ModelDefaultParams.RANDOMFOREST
-        parameter_grid = ModelParamGrid.RANDOMFOREST
+        parameter_grid = dict(ModelParamGrid.RANDOMFOREST)
+    elif args.model == "svc":
+        model_params = ModelDefaultParams.SVC
+        parameter_grid = [dict(g) for g in ModelParamGrid.SVC]
     else:
         raise ValueError(f"Got invalid model type: {args.model}")
 
