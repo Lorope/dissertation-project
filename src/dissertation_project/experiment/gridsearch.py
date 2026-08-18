@@ -127,8 +127,9 @@ if __name__ == "__main__":
     elif args.model == "catboost":
         model_params = ModelDefaultParams.CATBOOST
         parameter_grid = ModelParamGrid.CATBOOST
-    elif args.model == "random_forest":
+    elif args.model == "randomforest":
         model_params = ModelDefaultParams.RANDOMFOREST
+        parameter_grid = ModelParamGrid.RANDOMFOREST
     else:
         raise ValueError(f"Got invalid model type: {args.model}")
 
