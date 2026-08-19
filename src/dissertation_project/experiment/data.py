@@ -33,9 +33,9 @@ def load_and_preprocess_data(exclude_lesion_types: str = "calc") -> pd.DataFrame
     ).reset_index(drop=True)
 
     if exclude_lesion_types == "calc":
-        data = data[data["abnormality_type"] == "calcification"]
-    elif exclude_lesion_types == "mass":
         data = data[data["abnormality_type"] != "calcification"]
+    elif exclude_lesion_types == "mass":
+        data = data[data["abnormality_type"] == "calcification"]
     else:
         raise ValueError(f"Invalid lesion type to exclude: {exclude_lesion_types}")
 
@@ -45,7 +45,6 @@ def load_and_preprocess_data(exclude_lesion_types: str = "calc") -> pd.DataFrame
         for c in data.columns
         if (("original" not in c) and (c not in ["pathology", "patient_id"]))
     ]
-    print(clinical_cols)
 
     # TODO Change this to say "number of lesions in different views", unless doing true lesion-level
     logger.info(f"{data.shape[0]} lesions, {len(radiomics_cols)} radiomics features")
