@@ -78,7 +78,7 @@ def run_gridsearch_fit(
         model_save_name += "_rad"
     model_save_name += ".joblib"
 
-    joblib.dump(clf, SAVED_MODELS_PATH / model_save_name)
+    joblib.dump(clf.best_estimator_, SAVED_MODELS_PATH / model_save_name)
 
 
 def run_aleph_gridsearch() -> None:
