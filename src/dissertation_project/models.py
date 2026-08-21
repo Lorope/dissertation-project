@@ -64,6 +64,7 @@ class RuleFitDataFrameClassifier(_KwargsParamsMixin, ClassifierMixin, BaseEstima
     _params_attr = "rulefit_params"
 
     def __init__(self, **rulefit_params: Any) -> None:
+        rulefit_params["rfmode"] = "classify"
         self.rulefit_params = rulefit_params
 
     def fit(self, X: pd.DataFrame, y: Sequence[object]) -> Self:
