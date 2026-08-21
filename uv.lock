@@ -465,6 +465,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "catboost" },
+    { name = "janus-swi" },
     { name = "jupyter" },
     { name = "loguru" },
     { name = "matplotlib" },
@@ -493,13 +494,11 @@ dev = [
     { name = "pre-commit" },
     { name = "types-tqdm" },
 ]
-janus = [
-    { name = "janus-swi" },
-]
 
 [package.metadata]
 requires-dist = [
     { name = "catboost", specifier = ">=1.2.10" },
+    { name = "janus-swi", specifier = ">=1.5.3" },
     { name = "jupyter", specifier = ">=1.1.1" },
     { name = "loguru", specifier = ">=0.7.3" },
     { name = "matplotlib", specifier = ">=3.10.8" },
@@ -528,7 +527,7 @@ dev = [
     { name = "pre-commit", specifier = ">=4.5.1" },
     { name = "types-tqdm", specifier = ">=4.67.3.20260408" },
 ]
-janus = [{ name = "janus-swi", specifier = ">=1.5.3" }]
+janus = []
 
 [[package]]
 name = "distlib"
@@ -1624,7 +1623,7 @@ name = "pexpect"
 version = "4.9.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "ptyprocess", marker = "sys_platform != 'emscripten' and sys_platform != 'win32'" },
+    { name = "ptyprocess" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/42/92/cc564bf6381ff43ce1f4d06852fc19a2f11d180f23dc32d9588bee2f149d/pexpect-4.9.0.tar.gz", hash = "sha256:ee7d41123f3c9911050ea2c2dac107568dc43b2d3b0c7557a33212c398ead30f", size = 166450, upload-time = "2023-11-25T09:07:26.339Z" }
 wheels = [

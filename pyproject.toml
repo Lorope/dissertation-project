@@ -24,6 +24,7 @@ dependencies = [
     "optbinning>=0.20.0",
     "rulefit>=0.3.1",
     "loguru>=0.7.3",
+    "janus-swi>=1.5.3",
 ]
 
 [dependency-groups]
@@ -35,7 +36,7 @@ dev = [
     "types-tqdm>=4.67.3.20260408",
 ]
 
-janus = ["janus-swi>=1.5.3"]
+janus = []
 
 [project.scripts]
 dissertation_project = "dissertation_project.main:main"
