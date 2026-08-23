@@ -231,6 +231,7 @@ class PyGolClassifier(ClassifierMixin, BaseEstimator):
         self,
         pos_label: str | None = None,
         io_path: str | Path = Path("pygol/"),
+        clearup: bool = True,
         default_div: int | None = 3,
         conditions: dict[str, int] | None = None,
         user_input: Any = None,
@@ -267,6 +268,7 @@ class PyGolClassifier(ClassifierMixin, BaseEstimator):
         """
         self.pos_label = pos_label
         self.io_path = io_path
+        self.clearup = clearup
 
         self.default_div = default_div
         self.conditions = conditions if conditions else {}
@@ -502,9 +504,10 @@ class PyGolClassifier(ClassifierMixin, BaseEstimator):
             self.covered_rules_ = {}
             return np.repeat(self._label_lookup_[0], n)
 
+        program_name = self.program_name_
         io_path = Path(self.io_path)
-        bk_file = str(io_path / f"predict_BK_{self.program_name_}.pl")
-        metadata_file = str(io_path / f"predict_meta_{self.program_name_}.info")
+        bk_file = str(io_path / f"predict_BK_{program_name}.pl")
+        metadata_file = str(io_path / f"predict_meta_{program_name}.info")
 
         # Remove if it already exists
         Path(bk_file).unlink(missing_ok=True)
@@ -535,7 +538,18 @@ class PyGolClassifier(ClassifierMixin, BaseEstimator):
 
         # {row index -> rules that fired}, for inspecting why a lesion was called positive
         self.covered_rules_ = covered_rules
+
+        # Optionally clean up files
+        if self.clearup:
+            self._clear_aleph_dir(io_path, program_name)
         return self._label_lookup_[y_idx]
+
+    @staticmethod
+    def _clear_aleph_dir(io_path: Path, program_name: str) -> None:
+        """Remove all files for the given program."""
+        for path in io_path.iterdir():
+            if path.is_file() and program_name in path.name:
+                path.unlink()
 
 
 # ==== Extra bits to evaluate theory in pure python ==== #

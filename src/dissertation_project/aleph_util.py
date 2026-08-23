@@ -639,7 +639,7 @@ class AlephClassifier(ClassifierMixin, BaseEstimator):
 
     @staticmethod
     def _clear_aleph_dir(io_path: Path, program_name: str) -> None:
-        """Remove all filed for the given program."""
+        """Remove all files for the given program."""
         for path in io_path.iterdir():
             if path.is_file() and program_name in path.name:
                 path.unlink()
