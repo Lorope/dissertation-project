@@ -291,6 +291,12 @@ class PyGolClassifier(ClassifierMixin, BaseEstimator):
         self.recursive = recursive
         self.rule_noise_check = rule_noise_check
 
+        # Make artifact folder and gitignore it
+        Path(io_path).mkdir(exist_ok=True, parents=True)
+        gitignore = Path(io_path) / ".gitignore"
+        if not (gitignore.exists() and gitignore.is_file):
+            gitignore.write_text("**\n")
+
     @staticmethod
     def _pygol_example_files(
         metadata_file: str | Path, target_name: str
@@ -551,7 +557,7 @@ class PyGolClassifier(ClassifierMixin, BaseEstimator):
                 path.unlink()
 
 
-# ==== Extra bits to evaluate theory in pure python ==== #
+# ==== Extra bits used to evaluate theory in pure python ==== #
 
 _BODY_LITERAL = re.compile(r"(\w+)\(A,\s*([^)]*)\)")
 _BK_FACT = re.compile(r"^(\w+)\((e_\d+),\s*(.+)\)\.$")
