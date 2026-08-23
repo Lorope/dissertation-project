@@ -5,9 +5,8 @@ from multiprocessing import Queue
 from pathlib import Path
 from typing import Any
 
-from pyswip import Prolog
-
 # Use fork for compatibility with loky (sklearn parallelism)
+# TODO change back to spawn to avoid leakage, and use different parallelism backend.
 _mp_context = multiprocessing.get_context("fork")
 
 
@@ -54,6 +53,9 @@ class IsolatedProlog:
     @staticmethod
     def _prolog_worker(pl_file: str, in_queue: Queue, out_queue: Queue) -> None:
         """Long-running worker process. Handles goals one at a time until told to stop."""
+        # Import pyswip here only to avoid clash with janus if imported at module level
+        from pyswip import Prolog
+
         prolog = Prolog()
         # result = prolog.consult(pl_file, catcherrors=True)
         # if result is not None:
@@ -98,6 +100,7 @@ if __name__ == "__main__":
         ],
         capture_output=True,
         text=True,
+        check=False,
     )
     if result.returncode != 0:
         raise RuntimeError("swipl exited with an error")

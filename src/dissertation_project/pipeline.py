@@ -13,6 +13,7 @@ from dissertation_project.models import (
     CatBoostDataFrameClassifier,
     RuleFitDataFrameClassifier,
 )
+from dissertation_project.pygol_util import PyGolClassifier
 from dissertation_project.transforms import (
     DynamicBinningProcess,
     ExtremeAwareBinner,
@@ -41,6 +42,7 @@ class _ModelSpec:
 
 _MODEL_REGISTRY: dict[str, _ModelSpec] = {
     "aleph": _ModelSpec(AlephClassifier, needs_onehot=False, needs_binning=True),
+    "pygol": _ModelSpec(PyGolClassifier, needs_onehot=False, needs_binning=True),
     # CatBoost takes the binned string columns directly as cat_features.
     "catboost": _ModelSpec(CatBoostDataFrameClassifier, needs_onehot=False),
     "rulefit": _ModelSpec(RuleFitDataFrameClassifier, needs_onehot=True),
