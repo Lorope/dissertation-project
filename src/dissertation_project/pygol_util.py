@@ -270,16 +270,16 @@ class PyGolClassifier(ClassifierMixin, BaseEstimator):
         self.clearup = clearup
 
         self.default_div = default_div
-        self.conditions = conditions if conditions else {}
-        self.user_input = user_input if user_input else []
+        self.conditions = conditions
+        self.user_input = user_input
 
-        self.constant_set = constant_set if constant_set else []
-        self.meta_rule = meta_rule if meta_rule else []
+        self.constant_set = constant_set
+        self.meta_rule = meta_rule
         self.min_pos = min_pos
         self.max_neg = max_neg
         self.max_literals = max_literals
         self.exact_literals = exact_literals
-        self.key_size = key_size if key_size else []
+        self.key_size = key_size
         self.distinct = distinct
         self.optimize = optimize
         self.verbose = verbose
@@ -290,12 +290,6 @@ class PyGolClassifier(ClassifierMixin, BaseEstimator):
         self.pi = pi
         self.recursive = recursive
         self.rule_noise_check = rule_noise_check
-
-        # Make artifact folder and gitignore it
-        Path(io_path).mkdir(exist_ok=True, parents=True)
-        gitignore = Path(io_path) / ".gitignore"
-        if not (gitignore.exists() and gitignore.is_file):
-            gitignore.write_text("**\n")
 
     @staticmethod
     def _pygol_example_files(
@@ -345,6 +339,14 @@ class PyGolClassifier(ClassifierMixin, BaseEstimator):
             mapping[label] = file_name
         return mapping
 
+    @staticmethod
+    def _make_io_folder(io_path: str | Path):
+        # Make artifact folder and gitignore it
+        Path(io_path).mkdir(exist_ok=True, parents=True)
+        gitignore = Path(io_path) / ".gitignore"
+        if not (gitignore.exists() and gitignore.is_file):
+            gitignore.write_text("**\n")
+
     def fit(self, X: pd.DataFrame, y: pd.Series) -> Self:
         assert isinstance(X, pd.DataFrame), "X must be a pandas dataframe."
         assert isinstance(y, pd.Series), "y must be a pandas dataframe."
@@ -382,7 +384,7 @@ class PyGolClassifier(ClassifierMixin, BaseEstimator):
 
         program_name = "".join(random.Random().choices(string.ascii_lowercase, k=10))
         io_path = Path(self.io_path)
-        io_path.mkdir(parents=True, exist_ok=True)
+        self._make_io_folder(io_path)
 
         metadata_file = str(io_path / f"metadata_{program_name}.info")
         bk_file = str(io_path / f"train_BK_{program_name}.pl")
@@ -404,7 +406,7 @@ class PyGolClassifier(ClassifierMixin, BaseEstimator):
             file_name=bk_file,
             meta_information=metadata_file,
             default_div=self.default_div,
-            conditions=self.conditions,
+            conditions=self.conditions or {},
         )
 
         # The `positive_example` and `negatve_example` in this function just point to
@@ -440,7 +442,7 @@ class PyGolClassifier(ClassifierMixin, BaseEstimator):
             print(f"Inducing rules for {pos_label!r} against {neg_label!r}")
 
         constants = read_constants_meta_info(
-            meta_information=metadata_file, user_input=self.user_input
+            meta_information=metadata_file, user_input=self.user_input or []
         )
 
         # All code below now has pos/neg correctly assigned based on user-defined `pos_label`.
@@ -456,13 +458,13 @@ class PyGolClassifier(ClassifierMixin, BaseEstimator):
             positive_bottom_clause_file=positive_bottom_clause_file,
             negative_bottom_clause_file=negative_bottom_clause_file,
             learn_kwargs={
-                "constant_set": self.constant_set,
-                "meta_rule": self.meta_rule,
+                "constant_set": self.constant_set or [],
+                "meta_rule": self.meta_rule or [],
                 "min_pos": self.min_pos,
                 "max_neg": self.max_neg,
                 "max_literals": self.max_literals,
                 "exact_literals": self.exact_literals,
-                "key_size": self.key_size,
+                "key_size": self.key_size or [],
                 "distinct": self.distinct,
                 "optimize": self.optimize,
                 "verbose": self.verbose,
@@ -524,7 +526,7 @@ class PyGolClassifier(ClassifierMixin, BaseEstimator):
             file_name=bk_file,
             meta_information=metadata_file,
             default_div=self.default_div,
-            conditions=self.conditions,
+            conditions=self.conditions or {},
         )
 
         # `analysis_theory_examples` consults the BK into the one global SWI engine, so
