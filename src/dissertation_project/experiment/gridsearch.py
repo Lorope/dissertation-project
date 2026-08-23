@@ -6,6 +6,7 @@ from typing import Any, cast
 import joblib
 import numpy as np
 import pandas as pd
+from joblib import parallel_config
 from sklearn.model_selection import (
     GridSearchCV,
     StratifiedGroupKFold,
@@ -64,11 +65,12 @@ def run_gridsearch_fit(
         n_jobs=-1,
         refit="balanced_accuracy",  # Refit the model on the whole dataset with best params according to this scoring (accuracy)
         verbose=2,
+        error_score="raise",
     )
 
-    clf.fit(X_train, y_train, groups=groups.iloc[train_idx])
-
-    # clf.fit(X_train, y_train)
+    # Do threading parallel backend for compatibility with `spawn` for Aleph and PyGol
+    with parallel_config(backend="threading"):
+        clf.fit(X_train, y_train, groups=groups.iloc[train_idx])
 
     model_save_name = f"fitted_{model}"
     if use_clinical:

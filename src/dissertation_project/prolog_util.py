@@ -5,9 +5,8 @@ from multiprocessing import Queue
 from pathlib import Path
 from typing import Any
 
-# Use fork for compatibility with loky (sklearn parallelism)
-# TODO change back to spawn to avoid leakage, and use different parallelism backend.
-_mp_context = multiprocessing.get_context("fork")
+# Use spawn for full isolation to avoid data leakage
+_mp_context = multiprocessing.get_context("spawn")
 
 
 class IsolatedProlog:
