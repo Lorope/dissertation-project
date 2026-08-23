@@ -1,10 +1,11 @@
 # mypy: ignore-errors
 import multiprocessing
-from multiprocessing import Queue
-from pyswip import Prolog
 import subprocess
-from typing import Any
+from multiprocessing import Queue
 from pathlib import Path
+from typing import Any
+
+from pyswip import Prolog
 
 # Use fork for compatibility with loky (sklearn parallelism)
 _mp_context = multiprocessing.get_context("fork")

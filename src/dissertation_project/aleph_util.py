@@ -1,15 +1,16 @@
 # mypy: ignore-errors
-from typing import Self, Literal
-from collections.abc import Sequence
-import string
 import random
+import string
 import subprocess
-from sklearn.base import BaseEstimator, ClassifierMixin
-from sklearn.utils.validation import check_is_fitted
+import time
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Literal, Self
+
 import numpy as np
 import pandas as pd
-import time
-from pathlib import Path
+from sklearn.base import BaseEstimator, ClassifierMixin
+from sklearn.utils.validation import check_is_fitted
 
 from dissertation_project.prolog_util import IsolatedProlog
 

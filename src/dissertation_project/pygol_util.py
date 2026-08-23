@@ -25,14 +25,13 @@ from typing import Any, Literal, Self
 
 import numpy as np
 import pandas as pd
-from sklearn.base import BaseEstimator, ClassifierMixin
-from sklearn.utils.validation import check_is_fitted
-
 from PyGol import (
     prepare_examples,
     prepare_logic_rules,
     read_constants_meta_info,
 )
+from sklearn.base import BaseEstimator, ClassifierMixin
+from sklearn.utils.validation import check_is_fitted
 
 # Use `spawn` to create a completely fresh uncontaminated Prolog session.
 _mp_context = multiprocessing.get_context("spawn")

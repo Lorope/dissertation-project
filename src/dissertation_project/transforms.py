@@ -1,12 +1,14 @@
-import pandas as pd
+from collections.abc import Sequence
+from typing import Any, Self
+
+import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
+from numpy.typing import ArrayLike
 from optbinning import BinningProcess
 from sklearn.base import BaseEstimator, TransformerMixin
-from sklearn.utils.validation import check_is_fitted
 from sklearn.preprocessing import LabelEncoder
-import matplotlib.pyplot as plt
-from typing import Any, Self, Sequence
-from numpy.typing import ArrayLike
+from sklearn.utils.validation import check_is_fitted
 
 
 class FeatureSetSelector(TransformerMixin, BaseEstimator):

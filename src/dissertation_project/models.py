@@ -1,15 +1,17 @@
-from catboost import CatBoostClassifier
 from collections.abc import Sequence
+from typing import Any, ClassVar, Self
+
 import numpy as np
 import pandas as pd
+from catboost import CatBoostClassifier
 from rulefit import RuleFit
 from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.utils.validation import check_is_fitted
-from typing import Any, ClassVar, Self
 
 
 class _KwargsParamsMixin:
-    """Makes ``**kwargs``-collected settings visible to scikit-learn.
+    """
+    Makes ``**kwargs``-collected settings visible to scikit-learn.
 
     ``BaseEstimator.get_params`` reads ``__init__``'s signature and skips
     ``VAR_KEYWORD`` outright, so a wrapper that gathers its settings into
@@ -56,7 +58,8 @@ class CatBoostDataFrameClassifier(_KwargsParamsMixin, ClassifierMixin, BaseEstim
 
 
 class RuleFitDataFrameClassifier(_KwargsParamsMixin, ClassifierMixin, BaseEstimator):
-    """Wraps RuleFit, which indexes X positionally (``X[:, i]``) and so needs a
+    """
+    Wraps RuleFit, which indexes X positionally (``X[:, i]``) and so needs a
     numpy array rather than the DataFrame the pipeline hands it. Column names
     are forwarded as RuleFit's ``feature_names`` so the induced rules stay
     readable instead of referring to ``feature_0``, ``feature_1``, ..."""
