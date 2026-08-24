@@ -182,6 +182,7 @@ def _learn_worker(
     negative_examples_file: str,
     positive_bottom_clause_file: str,
     negative_bottom_clause_file: str,
+    tqdm_disable: bool,
     learn_kwargs: dict[str, Any],
 ) -> dict[str, Any]:
     """
@@ -208,6 +209,7 @@ def _learn_worker(
                 negative_example=negative_examples_file,
                 positive_file_dictionary=positive_bottom_clause_file,
                 negative_file_dictionary=negative_bottom_clause_file,
+                tqdm_disable=tqdm_disable,
             )
             # test_size=0 just to get the examples in the format pygol_learn wants
             train_p, _, train_n, __ = pygol_train_test_split(
@@ -242,6 +244,7 @@ def isolated_pygol_learn(
     negative_examples_file: str | Path,
     positive_bottom_clause_file: str | Path,
     negative_bottom_clause_file: str | Path,
+    tqdm_disable: bool,
     learn_kwargs: dict[str, Any],
     timeout: float | None = None,
 ) -> dict[str, Any]:
@@ -269,6 +272,7 @@ def isolated_pygol_learn(
         str(Path(negative_examples_file).resolve()),
         str(Path(positive_bottom_clause_file).resolve()),
         str(Path(negative_bottom_clause_file).resolve()),
+        tqdm_disable,
         dict(learn_kwargs),
     )
 
@@ -306,6 +310,7 @@ class PyGolClassifier(ClassifierMixin, BaseEstimator):
         default_div: int | None = 3,
         conditions: dict[str, int] | None = None,
         user_input: Any = None,
+        tqdm_disable: bool = False,
         constant_set: list[Any] | None = None,
         meta_rule: list[Any] | None = None,
         min_pos: int = 1,
@@ -344,6 +349,8 @@ class PyGolClassifier(ClassifierMixin, BaseEstimator):
         self.default_div = default_div
         self.conditions = conditions
         self.user_input = user_input
+
+        self.tqdm_disable = tqdm_disable
 
         self.constant_set = constant_set
         self.meta_rule = meta_rule
@@ -529,6 +536,7 @@ class PyGolClassifier(ClassifierMixin, BaseEstimator):
             negative_examples_file=negative_examples_file,
             positive_bottom_clause_file=positive_bottom_clause_file,
             negative_bottom_clause_file=negative_bottom_clause_file,
+            tqdm_disable=self.tqdm_disable,
             learn_kwargs={
                 "constant_set": self.constant_set or [],
                 "meta_rule": self.meta_rule or [],
@@ -620,15 +628,18 @@ class PyGolClassifier(ClassifierMixin, BaseEstimator):
 
         # Optionally clean up files
         if self.clearup:
-            self._clear_aleph_dir(io_path, program_name)
+            self._clear_pygol_dir(io_path, program_name)
         return self._label_lookup_[y_idx]
 
     @staticmethod
-    def _clear_aleph_dir(io_path: Path, program_name: str) -> None:
+    def _clear_pygol_dir(io_path: Path, program_name: str) -> None:
         """Remove all files for the given program."""
         for path in io_path.iterdir():
             if path.is_file() and program_name in path.name:
                 path.unlink()
+
+    def get_theory(self) -> list[str]:
+        return self.theory_
 
 
 # ==== Extra bits used to evaluate theory in pure python ==== #
