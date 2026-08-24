@@ -26,7 +26,7 @@ from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Literal, Self
+from typing import Any, Self
 
 import numpy as np
 import pandas as pd
@@ -321,7 +321,7 @@ class PyGolClassifier(ClassifierMixin, BaseEstimator):
         distinct: bool = False,
         optimize: bool = False,
         verbose: bool = False,
-        eval_fn: Literal["accuracy", "laplace", "coverage"] = "accuracy",
+        eval_fn: str = "accuracy",
         reduce_bc: bool = False,
         bc_count: int = 20,
         set_chain: bool = False,

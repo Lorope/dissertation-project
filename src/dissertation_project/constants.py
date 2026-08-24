@@ -1,7 +1,10 @@
-"""Constants for save paths, etc."""
+"""Constants for save paths, model params, etc."""
 
+from collections.abc import Mapping
+from itertools import product
 from pathlib import Path
 from types import MappingProxyType
+from typing import ClassVar
 
 PROJECT_PATH = Path.cwd()
 CBIS_DDSM_R_CSV_PATH = (
@@ -51,6 +54,36 @@ class ModelDefaultParams:
             "max_iter": 5_000_000,
         }
     )
+    PYGOL = MappingProxyType(
+        {
+            "pos_label": "MALIGNANT",
+            # Entirely disable PyGol native binning
+            "default_div": None,
+            "tqdm_disable": True,
+            # Keep it open
+            "exact_literals": False,
+            # TODO Find out what distinct does
+            "distinct": True,
+            "optimize": True,
+            "verbose": False,
+            # Keep entire bc, because clinical features being dropped could
+            # be seriously detrimental.
+            "reduce_bc": False,
+        }
+    )
+
+
+# A clause admitted at exactly (min_pos, max_neg) has precision
+# min_pos / (min_pos + max_neg). Pick that floor, then solve for max_neg.
+_PYGOL_MIN_POS = (5, 10, 20, 40)
+_PYGOL_BOUNDARY_PRECISION = (0.9, 0.8, 2 / 3)
+
+_PYGOL_PAIRS = sorted(
+    {
+        (mp, round(mp * (1 - p) / p))
+        for mp, p in product(_PYGOL_MIN_POS, _PYGOL_BOUNDARY_PRECISION)
+    }
+)
 
 
 class ModelParamGrid:
@@ -100,6 +133,7 @@ class ModelParamGrid:
                 "clf__kernel": ["linear"],
                 "clf__C": [0.01, 0.1, 1, 10, 100],
                 "clf__class_weight": [None, "balanced"],
+                # Extra thresholding search
                 "threshold__threshold": [0.05, 0.1],
                 "corr_filter__threshold": [0.9, 0.95],
             }
@@ -110,6 +144,7 @@ class ModelParamGrid:
                 "clf__C": [0.01, 0.1, 1, 10, 100],
                 "clf__gamma": ["scale", 0.01, 0.1, 1],
                 "clf__class_weight": [None, "balanced"],
+                # Extra thresholding search
                 "threshold__threshold": [0.05, 0.1],
                 "corr_filter__threshold": [0.9, 0.95],
             }
@@ -122,6 +157,7 @@ class ModelParamGrid:
                 "clf__gamma": ["scale", 0.1],
                 "clf__coef0": [0.0, 1.0],
                 "clf__class_weight": [None, "balanced"],
+                # Extra thresholding search
                 "threshold__threshold": [0.05, 0.1],
                 "corr_filter__threshold": [0.9, 0.95],
             }
@@ -133,10 +169,32 @@ class ModelParamGrid:
                 "clf__gamma": ["scale", 0.01, 0.1, 1],
                 "clf__coef0": [0.0, 1.0],
                 "clf__class_weight": [None, "balanced"],
+                # Extra thresholding search
                 "threshold__threshold": [0.05, 0.1],
                 "corr_filter__threshold": [0.9, 0.95],
             }
         ),
+    )
+    RULEFIT = MappingProxyType(
+        {
+            # Extra thresholding search
+            "threshold__threshold": [0.05, 0.1],
+            "corr_filter__threshold": [0.9, 0.95],
+        }
+    )
+
+    PYGOL: ClassVar[tuple[Mapping[str, tuple[int | float, ...]], ...]] = tuple(
+        MappingProxyType(
+            {
+                "clf__min_pos": (mp,),
+                "clf__max_neg": (mn,),
+                "clf__max_literals": (1, 2, 3),
+                # Extra thresholding search
+                "threshold__threshold": (0.05, 0.1),
+                "corr_filter__threshold": (0.9, 0.95),
+            }
+        )
+        for mp, mn in _PYGOL_PAIRS
     )
 
 

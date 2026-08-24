@@ -136,6 +136,10 @@ if __name__ == "__main__":
     elif args.model == "svc":
         model_params = ModelDefaultParams.SVC
         parameter_grid = [dict(g) for g in ModelParamGrid.SVC]
+    elif args.model == "pygol":
+        model_params = ModelDefaultParams.PYGOL
+        parameter_grid = [dict(g) for g in ModelParamGrid.PYGOL]
+
     else:
         raise ValueError(f"Got invalid model type: {args.model}")
 
