@@ -444,6 +444,21 @@ class DynamicBinningProcess(TransformerMixin, BaseEstimator):
         self.categorical_variables = categorical_variables
         self.binning_kwargs = binning_kwargs
 
+    # Reimplement/override `BaseEstimator.get_params` and `set_params`, since it
+    # doesn't detect `binning_kwargs`. This ensures params transfer properly when
+    # `clone()` is used (in GridSearchCV for example).
+    def get_params(self, deep: bool = True) -> dict[str, Any]:
+        return {
+            "categorical_variables": self.categorical_variables,
+            **self.binning_kwargs,
+        }
+
+    def set_params(self, **params: Any) -> Self:
+        if "categorical_variables" in params:
+            self.categorical_variables = params.pop("categorical_variables")
+        self.binning_kwargs.update(params)
+        return self
+
     def fit(self, X: pd.DataFrame, y: ArrayLike | None = None) -> Self:
         X = self._validate_df(X)
         self.categorical_variables_ = [
