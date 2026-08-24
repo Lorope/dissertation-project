@@ -34,14 +34,14 @@ def load_and_preprocess_data(exclude_lesion_types: str = "calc") -> pd.DataFrame
 
     if exclude_lesion_types == "calc":
         data = data[data["abnormality_type"] != "calcification"]
-        # data = data.drop(columns=[c for c in data.columns if "calc" in c])
+        data = data.drop(columns=[c for c in data.columns if "calc" in c])
     elif exclude_lesion_types == "mass":
         data = data[data["abnormality_type"] == "calcification"]
-        # data = data.drop(columns=[c for c in data.columns if "mass" in c])
+        data = data.drop(columns=[c for c in data.columns if "mass" in c])
     else:
         raise ValueError(f"Invalid lesion type to exclude: {exclude_lesion_types}")
 
-    # data = data.drop(columns=["abnormality_type"])
+    data = data.drop(columns=["abnormality_type"])
 
     radiomics_cols = [c for c in data.columns if "original" in c]
     clinical_cols = [
