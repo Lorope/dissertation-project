@@ -91,7 +91,7 @@ class ModelParamGrid:
         {
             "clf__search": ["bf", "heuristic"],
             "clf__minacc": [0.65, 0.70],
-            "clf__clauselength": [3, 5],
+            "clf__clauselength": [3, 4, 5],
             "clf__evalfn": ["coverage", "laplace", "compression", "wracc", "auto_m"],
             "clf__noise": [3, 10, 30, 50],
             # Extra thresholding search
@@ -188,7 +188,7 @@ class ModelParamGrid:
             {
                 "clf__min_pos": (mp,),
                 "clf__max_neg": (mn,),
-                "clf__max_literals": (1, 2, 3),
+                "clf__max_literals": (2, 3, 4),
                 # Extra thresholding search
                 "threshold__threshold": (0.05, 0.1),
                 "corr_filter__threshold": (0.9, 0.95),
