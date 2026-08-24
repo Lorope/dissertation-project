@@ -3,23 +3,28 @@
 Run PyGol's Prolog-backed calls in a fresh OS process.
 
 PyGol consults background knowledge into the single global SWI-Prolog engine shared by the
-whole Python session, which pollutes the space with BK and queries.
+whole Python session, which pollutes the space with BK and queries. Each call to Prolog
+gets it's own process, which starts a new Prolog instance, and avoids data leakage.
 
-Each call to Prolog gets it's own process, which starts a new Prolog instance, and avoids
-data leakage.
+Also, PyGol is made to run in temporary working directories, as it uses scratch files
+`copy_bk.pl` and `test_bk.pl`. This avoids conflicts when reading/writing from temp files.
 
 NOTE: It's necessary to use `if __name__ == "__main__":` because each process uses `spawn`
 start method to begin with fully fresh context. This might also make it incompatible with
-sklearn's loky backend.
+sklearn's loky prallelism backend.
 """
 
 import multiprocessing
+import os
 import random
 import re
+import shutil
 import string
-from collections.abc import Iterable, Sequence
+import tempfile
+from collections.abc import Generator, Iterable, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Literal, Self
 
@@ -39,6 +44,66 @@ _mp_context = multiprocessing.get_context("spawn")
 # `prepare_logic_rules` names rows positionally, so example `e_<i>` is row `i`.
 EXAMPLE_ID = re.compile(r"\(e_(\d+)\)")
 
+# Pin PYTHONHASHSEED, since PyGol randomises rule search based on it.
+# Each isolated child process in which PyGol is run sets this hash seed.
+# Set to None to let children randomise
+CHILD_HASH_SEED: str | None = "0"
+
+
+@contextmanager
+def _pinned_child_hash_seed() -> Generator[None]:
+    """
+    Pin PYTHONHASHSEED for any process spawned inside this block. Sets environment
+    variable at the beginning of a child process.
+    """
+    if CHILD_HASH_SEED is None:
+        yield
+        return
+    previous = os.environ.get("PYTHONHASHSEED")
+    os.environ["PYTHONHASHSEED"] = CHILD_HASH_SEED
+    try:
+        yield
+    finally:
+        if previous is None:
+            os.environ.pop("PYTHONHASHSEED", None)
+        else:
+            os.environ["PYTHONHASHSEED"] = previous
+
+
+def _set_prolog_cwd(path: str) -> None:
+    """
+    Point SWI-Prolog's working directory at `path`.
+
+    SWIPL keeps it's own working directory, so this keeps it synchronized with the
+    directory that is manually set for PyGol.
+    """
+    import janus_swi as janus
+
+    janus.query_once("working_directory(_, Dir)", {"Dir": path})
+
+
+@contextmanager
+def _private_workdir() -> Generator[None]:
+    """
+    Run in a throwaway working directory.
+
+    PyGol writes two fixed scratch filenames into the current working directory
+    (`copy_bk.pl` and `test_bk.pl`). This avoids child processes concurrently
+    writing and reading from the same temporary files.
+
+    This happens inside the child proces, so it doesn't affect parent or siblings
+    """
+    original = os.getcwd()
+    workdir = tempfile.mkdtemp(prefix="pygol_")
+    os.chdir(workdir)
+    _set_prolog_cwd(workdir)
+    try:
+        yield
+    finally:
+        os.chdir(original)
+        _set_prolog_cwd(original)
+        shutil.rmtree(workdir, ignore_errors=True)
+
 
 def _analysis_worker(
     theory: list[str], bk_file: str, goals: list[str]
@@ -53,7 +118,8 @@ def _analysis_worker(
     from PyGol import analysis_theory_examples
 
     try:
-        result = analysis_theory_examples(theory, bk_file, goals, verbose=False)
+        with _private_workdir():
+            result = analysis_theory_examples(theory, bk_file, goals, verbose=False)
     except Exception as e:  # noqa: BLE001 (catchall for janus)
         return {"status": "error", "error": f"{type(e).__name__}: {e}"}
     return {"status": "ok", "result": dict(result)}
@@ -82,10 +148,14 @@ def isolated_analysis_theory_examples(
         TimeoutError: The child did not finish within `timeout`.
     """
     theory, goals = list(theory), list(goals)
-    bk_file = str(bk_file)
+    # Absolute paths because worker runs in private dir
+    bk_file = str(Path(bk_file).resolve())
 
     try:
-        with ProcessPoolExecutor(max_workers=1, mp_context=_mp_context) as pool:
+        with (
+            _pinned_child_hash_seed(),
+            ProcessPoolExecutor(max_workers=1, mp_context=_mp_context) as pool,
+        ):
             response = pool.submit(_analysis_worker, theory, bk_file, goals).result(
                 timeout=timeout
             )
@@ -129,7 +199,7 @@ def _learn_worker(
     # Capture PyGol's verbosity and redirect to stdout
     captured = io.StringIO()
     try:
-        with redirect_stdout(captured):
+        with _private_workdir(), redirect_stdout(captured):
             bottom_clause_generation(
                 file=bk_file,
                 constant_set=constants,
@@ -160,9 +230,7 @@ def _learn_worker(
         "status": "ok",
         "train_p": train_p,
         "train_n": train_n,
-        # Sorted rules alphabetically, since PyGol varies the order. It's fine because
-        # rules are a disjunction.
-        "hypothesis": sorted(model.hypothesis) if model is not None else None,
+        "hypothesis": model.hypothesis if model is not None else None,
         "stdout": captured.getvalue(),
     }
 
@@ -193,18 +261,22 @@ def isolated_pygol_learn(
         RuntimeError: PyGol raised in the child, or the child died.
         TimeoutError: The child did not finish within `timeout`.
     """
+    # Absolute paths because worker runs in private dir
     args = (
-        str(bk_file),
+        str(Path(bk_file).resolve()),
         constants,
-        str(positive_examples_file),
-        str(negative_examples_file),
-        str(positive_bottom_clause_file),
-        str(negative_bottom_clause_file),
+        str(Path(positive_examples_file).resolve()),
+        str(Path(negative_examples_file).resolve()),
+        str(Path(positive_bottom_clause_file).resolve()),
+        str(Path(negative_bottom_clause_file).resolve()),
         dict(learn_kwargs),
     )
 
     try:
-        with ProcessPoolExecutor(max_workers=1, mp_context=_mp_context) as pool:
+        with (
+            _pinned_child_hash_seed(),
+            ProcessPoolExecutor(max_workers=1, mp_context=_mp_context) as pool,
+        ):
             response = pool.submit(_learn_worker, *args).result(timeout=timeout)
     except BrokenProcessPool as e:
         raise RuntimeError(
