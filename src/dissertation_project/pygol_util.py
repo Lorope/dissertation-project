@@ -38,6 +38,8 @@ from PyGol import (
 from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.utils.validation import check_is_fitted
 
+from dissertation_project.rules import RuleCoverageMixin
+
 # Use `spawn` to create a completely fresh uncontaminated Prolog session.
 _mp_context = multiprocessing.get_context("spawn")
 
@@ -301,7 +303,7 @@ def isolated_pygol_learn(
     return response
 
 
-class PyGolClassifier(ClassifierMixin, BaseEstimator):
+class PyGolClassifier(RuleCoverageMixin, ClassifierMixin, BaseEstimator):
     def __init__(
         self,
         pos_label: str | None = None,
@@ -575,8 +577,8 @@ class PyGolClassifier(ClassifierMixin, BaseEstimator):
 
         return self
 
-    def predict(self, X: pd.DataFrame) -> np.ndarray:
-        check_is_fitted(self, "theory_")
+    def _check_features(self, X: pd.DataFrame) -> None:
+        """Refuse an X that lacks features the induced theory may refer to."""
         if hasattr(self, "feature_names_in_"):
             unseen = set(self.feature_names_in_) - set(X.columns)
             if unseen:
@@ -585,12 +587,17 @@ class PyGolClassifier(ClassifierMixin, BaseEstimator):
                     f"theory may refer to: {sorted(unseen)}"
                 )
 
-        n = len(X)
-        # Return all negative if there is no theory
-        if not self.theory_:  # no rules induced -> all neg_label_
-            self.covered_rules_ = {}
-            return np.repeat(self._label_lookup_[0], n)
+    def _covered_rules(self, X: pd.DataFrame) -> dict[int, list[str]]:
+        """
+        Run the induced theory over `X` and record which rules covered which row.
 
+        The shared half of `predict` and `rule_hits`: it writes the BK for `X` and
+        asks PyGol which of the theory's rules fire on each example.
+
+        Returns:
+            `{row index: [rules that fired]}`, holding only the covered rows.
+        """
+        n = len(X)
         program_name = self.program_name_
         io_path = Path(self.io_path)
         bk_file = str(io_path / f"predict_BK_{program_name}.pl")
@@ -616,20 +623,72 @@ class PyGolClassifier(ClassifierMixin, BaseEstimator):
 
         # Order comes from the parsed index, not from dict order: `prepare_logic_rules`
         # names rows positionally, so row i is always example e_i.
-        y_idx = np.zeros(n, dtype=int)
-        covered_rules: dict[int, list[str]] = {}
-        for goal, rules in covered.items():
-            i = int(EXAMPLE_ID.search(goal).group(1))
-            y_idx[i] = 1
-            covered_rules[i] = rules
-
-        # {row index -> rules that fired}, for inspecting why a lesion was called positive
-        self.covered_rules_ = covered_rules
+        covered_rules = {
+            int(EXAMPLE_ID.search(goal).group(1)): rules
+            for goal, rules in covered.items()
+        }
 
         # Optionally clean up files
         if self.clearup:
             self._clear_pygol_dir(io_path, program_name)
+        return covered_rules
+
+    def predict(self, X: pd.DataFrame) -> np.ndarray:
+        check_is_fitted(self, "theory_")
+        self._check_features(X)
+
+        n = len(X)
+        # Return all negative if there is no theory
+        if not self.theory_:  # no rules induced -> all neg_label_
+            self.covered_rules_ = {}
+            return np.repeat(self._label_lookup_[0], n)
+
+        # {row index -> rules that fired}, for inspecting why a lesion was called positive
+        self.covered_rules_ = self._covered_rules(X)
+
+        y_idx = np.zeros(n, dtype=int)
+        y_idx[list(self.covered_rules_)] = 1
         return self._label_lookup_[y_idx]
+
+    def rule_hits(self, X: pd.DataFrame) -> pd.DataFrame:
+        """
+        Which rule of the induced theory fires on which example.
+
+        Args:
+            X: Features, in the same form `fit` was given.
+
+        Returns:
+            A boolean frame indexed like `X`, one column per rule, numbered from 1
+            so that column `n` holds `theory_[n - 1]`.
+        """
+        check_is_fitted(self, "theory_")
+        self._check_features(X)
+
+        if not self.theory_:
+            # No rules to fire, so there is nothing to ask PyGol.
+            return pd.DataFrame(index=X.index, columns=[], dtype=bool)
+
+        # The rules come back as text through a spawned child, so match them on
+        # normalised whitespace rather than identity. Identical clauses (which have
+        # identical coverage by construction) collapse onto the first of them.
+        columns = {}
+        for number, rule in enumerate(self.theory_, start=1):
+            columns.setdefault(" ".join(rule.split()), number)
+
+        hits = np.zeros((len(X), len(self.theory_)), dtype=bool)
+        for row, rules in self._covered_rules(X).items():
+            for rule in rules:
+                number = columns.get(" ".join(rule.split()))
+                if number is None:
+                    raise RuntimeError(
+                        f"PyGol reported coverage by a rule that is not in the "
+                        f"induced theory: {rule!r}"
+                    )
+                hits[row, number - 1] = True
+
+        return pd.DataFrame(
+            hits, index=X.index, columns=range(1, len(self.theory_) + 1)
+        )
 
     @staticmethod
     def _clear_pygol_dir(io_path: Path, program_name: str) -> None:

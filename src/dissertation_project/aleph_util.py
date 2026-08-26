@@ -13,6 +13,7 @@ from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.utils.validation import check_is_fitted
 
 from dissertation_project.prolog_util import IsolatedProlog
+from dissertation_project.rules import RuleCoverageMixin
 
 
 class AlephConstructorCBISDDSM:
@@ -353,7 +354,7 @@ class AlephConstructorCBISDDSM:
         return
 
 
-class AlephClassifier(ClassifierMixin, BaseEstimator):
+class AlephClassifier(RuleCoverageMixin, ClassifierMixin, BaseEstimator):
     """
     Scikit-learn classifier that induces a Prolog theory with Aleph.
 
@@ -554,10 +555,8 @@ class AlephClassifier(ClassifierMixin, BaseEstimator):
 
         return self
 
-    def predict(self, X: pd.DataFrame) -> np.ndarray:
-        check_is_fitted(self, "theory_")
-        examples, constructor = self._prepare(X)
-
+    def _check_features(self, X: pd.DataFrame) -> None:
+        """Refuse an X that lacks features the induced theory may refer to."""
         if hasattr(self, "feature_names_in_"):
             unseen = set(self.feature_names_in_) - set(X.columns)
             if unseen:
@@ -565,6 +564,12 @@ class AlephClassifier(ClassifierMixin, BaseEstimator):
                     "X is missing features seen during fit, which the induced "
                     f"theory may refer to: {sorted(unseen)}"
                 )
+
+    def predict(self, X: pd.DataFrame) -> np.ndarray:
+        check_is_fitted(self, "theory_")
+        examples, constructor = self._prepare(X)
+
+        self._check_features(X)
 
         io_path = Path(self.io_path)
         program_name = self.program_name_
@@ -588,6 +593,64 @@ class AlephClassifier(ClassifierMixin, BaseEstimator):
 
         # Map Aleph's 0/1 outcome back onto the caller's own class labels.
         return self._label_lookup_[np.asarray(predictions, dtype=int)]
+
+    def rule_hits(self, X: pd.DataFrame) -> pd.DataFrame:
+        """
+        Which clause of the induced theory fires on which example.
+
+        Writes the same test program `predict` would, then asks Prolog per example
+        which clauses of `malignant/1` succeed on it. `test.pl` declares the
+        predicate dynamic, so its clauses can be enumerated at runtime.
+
+        Args:
+            X: Binned features, in the same form `fit` was given.
+
+        Returns:
+            A boolean frame indexed like `X`, one column per rule, numbered from 1
+            so that column `n` holds `theory_list_[n - 1]`.
+        """
+        check_is_fitted(self, "theory_")
+        self._check_features(X)
+
+        if self.n_rules_ == 0:
+            # No clauses to enumerate, so nothing for Prolog to do.
+            return pd.DataFrame(index=X.index, columns=[], dtype=bool)
+
+        examples, constructor = self._prepare(X)
+
+        io_path = Path(self.io_path)
+        io_path.mkdir(parents=True, exist_ok=True)
+        self._copy_aleph(io_path)
+        # Named after the program so a later `clearup` sweeps it up too.
+        program = self._get_unique_filename(
+            io_path / f"coverage_{self.program_name_}.pl"
+        )
+        constructor.construct_test_program(
+            examples=examples, theory=self.theory_, filename=program
+        )
+
+        hits = np.zeros((len(examples), self.n_rules_), dtype=bool)
+        try:
+            with IsolatedProlog(program) as prolog:
+                for row, example in enumerate(examples):
+                    # nth_clause/3 enumerates clause refs without unifying the head.
+                    # clause/3 then binds the clause's head variable to this lesion.
+                    # once/1 stops a body with several solutions yielding duplicate
+                    # indices, and catch/3 turns a rule over an absent predicate into
+                    # a plain failure.
+                    goal = (
+                        f"findall(I, (nth_clause(malignant(_), I, Ref), "
+                        f"clause(malignant({example}), B, Ref), "
+                        f"once(catch(B, _, fail))), Is)"
+                    )
+                    results = prolog.query(goal)
+                    for rule_number in results[0]["Is"] if results else []:
+                        hits[row, rule_number - 1] = True
+        finally:
+            if self.clearup:
+                program.unlink(missing_ok=True)
+
+        return pd.DataFrame(hits, index=X.index, columns=range(1, self.n_rules_ + 1))
 
     def get_theory(self) -> list[str]:
         return self.theory_list_
