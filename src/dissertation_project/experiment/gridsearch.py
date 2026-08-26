@@ -82,25 +82,6 @@ def run_gridsearch_fit(
     joblib.dump(clf.best_estimator_, SAVED_MODELS_PATH / model_save_name)
 
 
-def run_aleph_gridsearch() -> None:
-    data_dict = load_preprocessed_data()
-    model = "aleph"
-    run_gridsearch_fit(
-        X_train=cast(pd.DataFrame, data_dict["X_train"]),
-        y_train=cast(pd.Series, data_dict["y_train"]),
-        train_idx=cast(np.ndarray, data_dict["train_idx"]),
-        groups=cast(pd.Series, data_dict["groups"]),
-        radiomics_cols=cast(list[str], data_dict["radiomics_cols"]),
-        clinical_cols=cast(list[str], data_dict["clinical_cols"]),
-        model=model,
-        use_radiomics=True,
-        use_clinical=True,
-        model_params=ModelDefaultParams.ALEPH,
-        optbin_params=BinningDefaultParams.OPTBIN,
-        parameter_grid=ModelParamGrid.ALEPH,
-    )
-
-
 if __name__ == "__main__":
     parser = ArgumentParser()
 
@@ -139,7 +120,9 @@ if __name__ == "__main__":
     elif args.model == "pygol":
         model_params = ModelDefaultParams.PYGOL
         parameter_grid = [dict(g) for g in ModelParamGrid.PYGOL]
-
+    elif args.model == "rulefit":
+        model_params = ModelDefaultParams.RULEFIT
+        parameter_grid = dict(ModelParamGrid.RULEFIT)
     else:
         raise ValueError(f"Got invalid model type: {args.model}")
 

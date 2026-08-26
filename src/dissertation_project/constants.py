@@ -6,6 +6,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import ClassVar
 
+
 PROJECT_PATH = Path.cwd()
 CBIS_DDSM_R_CSV_PATH = (
     PROJECT_PATH / "cbis-ddsm-r/data/CBIS-DDSM-R/csv/cbis-ddsm-r-dataset.csv"
@@ -44,7 +45,13 @@ class ModelDefaultParams:
             "n_jobs": 1,
         }
     )
-    RULEFIT = MappingProxyType({"placeholder": True})
+    RULEFIT = MappingProxyType(
+        {
+            # Only produce rules
+            "model_type": "r",
+            "random_state": 0,
+        }
+    )
     SVC = MappingProxyType(
         {
             "random_state": 0,
@@ -175,13 +182,24 @@ class ModelParamGrid:
             }
         ),
     )
-    RULEFIT = MappingProxyType(
-        {
-            # Extra thresholding search
-            "threshold__threshold": [0.05, 0.1],
-            "corr_filter__threshold": [0.9, 0.95],
-        }
-    )
+    RULEFIT = MappingProxyType({"clf__max_rules": [25, 50], "clf__tree_size": [3, 5]})
+
+    # RULEFIT = MappingProxyType(
+    #     {
+    #         "clf__tree_size": [2, 4, 6, 8],
+    #         "clf__max_rules": [10, 25, 50, 100, 200],
+    #         # Learning rate
+    #         "clf__memory_par": [0.01, 0.05, 0.1, 0.3],
+    #         "clf__Cs": [
+    #             np.logspace(-4, 4, 10), # Default (unconstrained)
+    #             np.logspace(-3, 0, 10), # Stronger regularization
+    #             np.logspace(-2, 1, 10), # Medium regularisation
+    #         ],
+    #         # Extra thresholding search
+    #         "threshold__threshold": [0.05, 0.1],
+    #         "corr_filter__threshold": [0.9, 0.95],
+    #     }
+    # )
 
     PYGOL: ClassVar[tuple[Mapping[str, tuple[int | float, ...]], ...]] = tuple(
         MappingProxyType(
