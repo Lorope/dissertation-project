@@ -57,7 +57,7 @@ def run_gridsearch_fit(
     cv = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=0)
     scoring = ["precision_macro", "recall_macro", "accuracy", "balanced_accuracy"]
 
-    clf = GridSearchCV(
+    gs = GridSearchCV(
         estimator=pipe,
         param_grid=parameter_grid,
         scoring=scoring,
@@ -70,7 +70,7 @@ def run_gridsearch_fit(
 
     # Do threading parallel backend for compatibility with `spawn` for Aleph and PyGol
     with parallel_config(backend="threading"):
-        clf.fit(X_train, y_train, groups=groups.iloc[train_idx])
+        gs.fit(X_train, y_train, groups=groups.iloc[train_idx])
 
     model_save_name = f"fitted_{model}"
     if use_clinical:
@@ -79,7 +79,7 @@ def run_gridsearch_fit(
         model_save_name += "_rad"
     model_save_name += ".joblib"
 
-    joblib.dump(clf.best_estimator_, SAVED_MODELS_PATH / model_save_name)
+    joblib.dump(gs, SAVED_MODELS_PATH / model_save_name)
 
 
 if __name__ == "__main__":
