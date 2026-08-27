@@ -5,6 +5,7 @@ from typing import Any
 from sklearn.base import BaseEstimator
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import MinMaxScaler
 from sklearn.svm import SVC
 from sklearn.tree import DecisionTreeClassifier
 
@@ -33,11 +34,13 @@ class _ModelSpec:
         expanded by MultiHotEncoder first.
     needs_binning: cannot consume continuous features at all (Aleph mode
         declarations take constants, not numbers).
+    needs_scaling: min-max feature scaling for estimators that need it.
     """
 
     build: Callable[..., BaseEstimator]
     needs_onehot: bool
     needs_binning: bool = False
+    needs_scaling: bool = False
 
 
 _MODEL_REGISTRY: dict[str, _ModelSpec] = {
@@ -48,7 +51,7 @@ _MODEL_REGISTRY: dict[str, _ModelSpec] = {
     "rulefit": _ModelSpec(RuleFitDataFrameClassifier, needs_onehot=True),
     "random_forest": _ModelSpec(RandomForestClassifier, needs_onehot=True),
     "decision_tree": _ModelSpec(DecisionTreeClassifier, needs_onehot=True),
-    "svc": _ModelSpec(SVC, needs_onehot=True),
+    "svc": _ModelSpec(SVC, needs_onehot=True, needs_scaling=True),
 }
 
 BIN_TYPES = ("eab", "optbin", "none")
@@ -180,6 +183,9 @@ def make_pipeline(
 
     if spec.needs_onehot if onehot is None else onehot:
         steps.append(("onehot", MultiHotEncoder()))
+
+    if spec.needs_scaling:
+        steps.append(("scaler", MinMaxScaler().set_output(transform="pandas")))
 
     if model == "aleph":
         for reserved in ("radiomics_cols", "use_clinical"):
