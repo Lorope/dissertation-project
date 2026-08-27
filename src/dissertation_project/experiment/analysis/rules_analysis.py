@@ -24,9 +24,10 @@ parser.add_argument(
 def main() -> None:
     args = parser.parse_args()
 
-    pipe = joblib.load(
+    gs = joblib.load(
         (SAVED_MODELS_PATH / str(args.model_save_name)).with_suffix(".joblib")
     )
+    pipe = gs.best_estimator_
     clf = pipe[-1]
 
     data_dict = load_preprocessed_data()
