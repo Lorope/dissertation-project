@@ -96,7 +96,7 @@ def run_gridsearch_fit(
     joblib.dump(gs, SAVED_MODELS_PATH / model_save_name)
 
 
-if __name__ == "__main__":
+def main() -> None:
     parser = ArgumentParser()
 
     parser.add_argument("model", type=str, help="Model type")
@@ -163,3 +163,7 @@ if __name__ == "__main__":
         parameter_grid=parameter_grid,
         n_jobs=args.n_jobs,
     )
+
+
+if __name__ == "__main__":
+    main()

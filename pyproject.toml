@@ -40,6 +40,7 @@ janus = []
 
 [project.scripts]
 dissertation_project = "dissertation_project.main:main"
+gridsearch = "dissertation_project.experiment.gridsearch:main"
 
 [tool.uv]
 package=true
