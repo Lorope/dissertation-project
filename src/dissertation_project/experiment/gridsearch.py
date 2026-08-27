@@ -13,6 +13,7 @@ from sklearn.model_selection import (
 )
 
 from dissertation_project.constants import (
+    RADIOMICS_ONLY_GRID_KEYS,
     SAVED_MODELS_PATH,
     BinningDefaultParams,
     ModelDefaultParams,
@@ -55,12 +56,24 @@ def run_gridsearch_fit(
         optbin_params=optbin_params,
     )
 
+    # A grid is either one mapping or several
+    grids = (
+        [parameter_grid]
+        if isinstance(parameter_grid, Mapping)
+        else list(parameter_grid)
+    )
+    if not use_radiomics:
+        grids = [
+            {k: v for k, v in g.items() if k not in RADIOMICS_ONLY_GRID_KEYS}
+            for g in grids
+        ]
+
     cv = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=0)
     scoring = ["precision_macro", "recall_macro", "accuracy", "balanced_accuracy"]
 
     gs = GridSearchCV(
         estimator=pipe,
-        param_grid=parameter_grid,
+        param_grid=grids,
         scoring=scoring,
         cv=cv,
         n_jobs=n_jobs,

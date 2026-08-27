@@ -18,6 +18,9 @@ SAVED_DATA_PATH = ARTIFACTS_PATH / "data/"
 SAVED_MODELS_PATH = ARTIFACTS_PATH / "models/"
 SAVED_RESULTS_PATH = ARTIFACTS_PATH / "results/"
 
+# Only vary these if using radiomics
+RADIOMICS_ONLY_GRID_KEYS = ("threshold__threshold", "corr_filter__threshold")
+
 
 class ModelDefaultParams:
     ALEPH = MappingProxyType(
