@@ -309,6 +309,7 @@ class PyGolClassifier(RuleCoverageMixin, ClassifierMixin, BaseEstimator):
         pos_label: str | None = None,
         io_path: str | Path = Path("pygol/"),
         clearup: bool = True,
+        learn_timeout: float | None = None,
         default_div: int | None = 3,
         conditions: dict[str, int] | None = None,
         user_input: Any = None,
@@ -347,6 +348,7 @@ class PyGolClassifier(RuleCoverageMixin, ClassifierMixin, BaseEstimator):
         self.pos_label = pos_label
         self.io_path = io_path
         self.clearup = clearup
+        self.learn_timeout = learn_timeout
 
         self.default_div = default_div
         self.conditions = conditions
@@ -558,6 +560,7 @@ class PyGolClassifier(RuleCoverageMixin, ClassifierMixin, BaseEstimator):
                 "recursive": self.recursive,
                 "rule_noise_check": self.rule_noise_check,
             },
+            timeout=self.learn_timeout,
         )
 
         train_p, train_n = learned["train_p"], learned["train_n"]

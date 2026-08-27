@@ -41,6 +41,7 @@ def run_gridsearch_fit(
     model_params: Mapping[str, Any],
     optbin_params: Mapping[str, Any],
     parameter_grid: Mapping[str, Any] | Sequence[Mapping[str, Any]],
+    n_jobs: int = -1,
 ) -> None:
     pipe = make_pipeline(
         model=model,
@@ -62,7 +63,7 @@ def run_gridsearch_fit(
         param_grid=parameter_grid,
         scoring=scoring,
         cv=cv,
-        n_jobs=-1,
+        n_jobs=n_jobs,
         refit="balanced_accuracy",  # Refit the model on the whole dataset with best params according to this scoring (accuracy)
         verbose=2,
         error_score="raise",
@@ -97,6 +98,12 @@ if __name__ == "__main__":
         action="store_true",
         default=False,
         help="Don't use clinical features.",
+    )
+    parser.add_argument(
+        "--n_jobs",
+        action="store",
+        default=-1,
+        type=int,
     )
 
     args = parser.parse_args()
@@ -141,4 +148,5 @@ if __name__ == "__main__":
         model_params=model_params,
         optbin_params=BinningDefaultParams.OPTBIN,
         parameter_grid=parameter_grid,
+        n_jobs=args.n_jobs,
     )

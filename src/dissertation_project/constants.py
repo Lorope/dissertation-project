@@ -64,6 +64,8 @@ class ModelDefaultParams:
     )
     PYGOL = MappingProxyType(
         {
+            # Timeout if a model takes >1 hour
+            "learn_timeout": 3600,
             "pos_label": "MALIGNANT",
             # Entirely disable PyGol native binning
             "default_div": None,
@@ -205,10 +207,11 @@ class ModelParamGrid:
             {
                 "clf__min_pos": (mp,),
                 "clf__max_neg": (mn,),
-                "clf__max_literals": (2, 3, 4),
-                # Extra thresholding search
-                "threshold__threshold": (0.05, 0.1),
-                "corr_filter__threshold": (0.9, 0.95),
+                # Any more than 3 takes too long
+                "clf__max_literals": (2, 3),
+                # Search is costly, so fix the thresholding
+                "threshold__threshold": (0.1,),
+                "corr_filter__threshold": (0.9,),
             }
         )
         for mp, mn in _PYGOL_PAIRS
