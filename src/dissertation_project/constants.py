@@ -67,6 +67,7 @@ class ModelDefaultParams:
     )
     PYGOL = MappingProxyType(
         {
+            "io_path": Path("pygol_files"),
             # Timeout if a model takes >1 hour
             "learn_timeout": 3600,
             "pos_label": "MALIGNANT",
