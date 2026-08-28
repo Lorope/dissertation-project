@@ -603,6 +603,7 @@ class PyGolClassifier(RuleCoverageMixin, ClassifierMixin, BaseEstimator):
         n = len(X)
         program_name = self.program_name_
         io_path = Path(self.io_path)
+        self._make_io_folder(io_path)
         bk_file = str(io_path / f"predict_BK_{program_name}.pl")
         metadata_file = str(io_path / f"predict_meta_{program_name}.info")
 
