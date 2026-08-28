@@ -12,7 +12,7 @@ from sklearn.model_selection import (
     StratifiedGroupKFold,
 )
 
-from dissertation_project.constants import (
+from dissertation_project.experiment.constants import (
     RADIOMICS_ONLY_GRID_KEYS,
     SAVED_MODELS_PATH,
     BinningDefaultParams,

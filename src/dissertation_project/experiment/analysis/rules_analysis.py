@@ -5,7 +5,7 @@ from argparse import ArgumentParser
 import joblib
 import pandas as pd
 
-from dissertation_project.constants import SAVED_MODELS_PATH
+from dissertation_project.experiment.constants import SAVED_MODELS_PATH
 from dissertation_project.experiment.data import load_preprocessed_data
 
 parser = ArgumentParser()

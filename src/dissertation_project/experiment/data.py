@@ -7,7 +7,10 @@ import pandas as pd
 from loguru import logger
 from sklearn.model_selection import GroupShuffleSplit
 
-from dissertation_project.constants import CBIS_DDSM_R_CSV_PATH, SAVED_DATA_PATH
+from dissertation_project.experiment.constants import (
+    CBIS_DDSM_R_CSV_PATH,
+    SAVED_DATA_PATH,
+)
 
 
 def load_and_preprocess_data(exclude_lesion_types: str = "calc") -> pd.DataFrame:
