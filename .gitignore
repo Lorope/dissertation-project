@@ -30,3 +30,4 @@ positive_bottom_clause
 **.npy
 **.npx
 **.md
+artifacts/**
