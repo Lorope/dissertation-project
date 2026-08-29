@@ -41,8 +41,8 @@ dev = [
 janus = []
 
 [project.scripts]
-dissertation_project = "dissertation_project.main:main"
 gridsearch = "dissertation_project.experiment.gridsearch:main"
+results = "dissertation_project.experiment.analysis.results:main"
 
 [tool.uv]
 package=true

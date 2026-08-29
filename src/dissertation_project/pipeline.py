@@ -7,7 +7,6 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import MinMaxScaler
 from sklearn.svm import SVC
-from sklearn.tree import DecisionTreeClassifier
 
 from dissertation_project.aleph_util import AlephClassifier, AlephConstructorCBISDDSM
 from dissertation_project.models import (
@@ -50,7 +49,6 @@ _MODEL_REGISTRY: dict[str, _ModelSpec] = {
     "catboost": _ModelSpec(CatBoostDataFrameClassifier, needs_onehot=False),
     "rulefit": _ModelSpec(RuleFitDataFrameClassifier, needs_onehot=True),
     "random_forest": _ModelSpec(RandomForestClassifier, needs_onehot=True),
-    "decision_tree": _ModelSpec(DecisionTreeClassifier, needs_onehot=True),
     "svc": _ModelSpec(SVC, needs_onehot=True, needs_scaling=True),
 }
 
