@@ -34,9 +34,6 @@ from dissertation_project.experiment.data import load_preprocessed_data
 # Use single-column width for square ROC plot
 IEEE_COLUMN_WIDTH = 3.5
 
-# Suffix gridsearch.py gives the clinical+radiomics artifacts.
-FEATURE_SET = "cli+rad"
-
 # Models with a continuous score (curve) vs hard labels only (single point)
 CURVE_MODELS = ("catboost", "random_forest", "svc", "rulefit")
 POINT_MODELS = ("aleph", "pygol")
@@ -55,6 +52,7 @@ CURVE_STYLES: dict[str, tuple[str, str]] = {
     "catboost": ("#0072B2", "-"),
     "random_forest": ("#009E73", "-."),
     "svc": ("#000000", ":"),
+    "rulefit": ("#D55E00", "--"),
 }
 POINT_STYLES: dict[str, tuple[str, str]] = {
     "aleph": ("#CC79A7", "o"),

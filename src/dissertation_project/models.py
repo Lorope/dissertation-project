@@ -92,3 +92,7 @@ class RuleFitDataFrameClassifier(_KwargsParamsMixin, ClassifierMixin, BaseEstima
         if exclude_zero_coef:
             rules = rules[rules["coef"] != 0]
         return rules.sort_values("importance", ascending=False)  # type: ignore[no-any-return]
+
+    def predict_proba(self, X: pd.DataFrame) -> np.ndarray:
+        check_is_fitted(self, "model_")
+        return self.model_.predict_proba(X)  # type: ignore[no-any-return]
