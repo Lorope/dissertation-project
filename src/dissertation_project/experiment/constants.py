@@ -6,7 +6,6 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import ClassVar
 
-
 PROJECT_PATH = Path.cwd()
 CBIS_DDSM_R_CSV_PATH = (
     PROJECT_PATH / "cbis-ddsm-r/data/CBIS-DDSM-R/csv/cbis-ddsm-r-dataset.csv"
@@ -16,6 +15,23 @@ ARTIFACTS_PATH = PROJECT_PATH / "artifacts/"
 SAVED_DATA_PATH = ARTIFACTS_PATH / "data/"
 SAVED_MODELS_PATH = ARTIFACTS_PATH / "models/"
 SAVED_RESULTS_PATH = ARTIFACTS_PATH / "results/"
+SAVED_EXAMPLES_PATH = SAVED_RESULTS_PATH / "examples/"
+
+# The paths to the preprocessed mammograms and ROI masks
+PROCESSED_IMG_ROOT = PROJECT_PATH / "cbis-ddsm-r/data/CBIS-DDSM-R/img"
+RAW_IMG_ROOT = PROJECT_PATH / "cbis-ddsm-r/data/.CBIS-DDSM/img"
+
+# All metadata columns
+METADATA_COLS = (
+    "patient_id",
+    "breast_laterality",
+    "image_view",
+    "abnormality_id",
+    "mass_shape",
+    "mass_margins",
+    "subtlety",
+    "pathology",
+)
 
 # Only vary these if using radiomics
 RADIOMICS_ONLY_GRID_KEYS = ("threshold__threshold", "corr_filter__threshold")
