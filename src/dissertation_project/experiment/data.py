@@ -1,6 +1,7 @@
 """Split into X/y train/test, and save."""
 
 import pickle
+from argparse import ArgumentParser
 
 import numpy as np
 import pandas as pd
@@ -11,6 +12,8 @@ from dissertation_project.experiment.constants import (
     CBIS_DDSM_R_CSV_PATH,
     SAVED_DATA_PATH,
 )
+
+DEFAULT_EXCLUDE_LESION_TYPE = "calc"
 
 
 def load_and_preprocess_data(exclude_lesion_types: str = "calc") -> pd.DataFrame:
@@ -128,6 +131,21 @@ def prepare_data(
     )
 
 
+def main() -> None:
+    parser = ArgumentParser()
+
+    parser.add_argument(
+        "--exclude",
+        type=str,
+        default=DEFAULT_EXCLUDE_LESION_TYPE,
+        choices=["calc", "mass"],
+        help=("Which type of lesion should be excluded."),
+    )
+    args = parser.parse_args()
+
+    prepare_data(exclude_lesion_types=args.exclude)
+
+
 def load_preprocessed_data() -> dict[
     str, pd.DataFrame | pd.Series | np.ndarray | list[str]
 ]:
@@ -162,5 +180,4 @@ def load_preprocessed_data() -> dict[
 
 
 if __name__ == "__main__":
-    exclude_lesion_types = "calc"
-    prepare_data(exclude_lesion_types=exclude_lesion_types)
+    main()
