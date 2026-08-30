@@ -1,4 +1,4 @@
-"""Do analysis of rules for aleph, pygol, and rulefit."""
+"""Do analysis of rules for aleph and pygol."""
 
 import re
 from argparse import ArgumentParser
@@ -69,15 +69,18 @@ def format_clause(clause: str, number: int) -> str:
     )
 
 
-def plot_rule_coverage(summary: pd.DataFrame, save_path: Path) -> None:
+def plot_rule_coverage(
+    summary: pd.DataFrame, save_path: Path, note: str | None = None
+) -> None:
     """
     One horizontal bar per rule, split into the positives and negatives it covers.
 
     Bars are drawn in the order the rows are given, and labelled with the `rule`
     column, so a caller that passes a subset keeps the theory's own numbering.
 
-    No title is drawn: an IEEE figure is captioned in the document, not in the
-    image.
+    Args:
+        note: Drawn above the axes, opposite the legend. Say here how many rules
+            of the theory are plotted for clarity.
     """
     labels = [
         format_clause(clause, number)
@@ -139,6 +142,19 @@ def plot_rule_coverage(summary: pd.DataFrame, save_path: Path) -> None:
         axes_height = ax.get_window_extent().height / fig.dpi
         legend.set_bbox_to_anchor((1, 1 + LEGEND_GAP / axes_height), ax.transAxes)
 
+        # The note is at the same height as legend on the opposite side
+        if note:
+            ax.annotate(
+                note,
+                xy=(0, 1),
+                xycoords="axes fraction",
+                xytext=(0, LEGEND_GAP * 72),
+                textcoords="offset points",
+                va="bottom",
+                ha="left",
+                style="italic",
+            )
+
         fig.savefig(save_path, bbox_inches="tight")
     plt.close(fig)
 
@@ -199,16 +215,18 @@ def main() -> None:
 
     # Highest coverage first, which is also the order the bars are drawn in.
     shown = summary.nlargest(args.top, "covered")
+
+    # Cropped rules doean't thow the entire picture. Flag here.
     if len(shown) < len(summary):
-        print(
-            f"\nPlotting the {len(shown)} rules covering the most examples, "
-            f"of {len(summary)}. Say so in the caption."
-        )
+        note = f"{len(shown)} highest-coverage of {len(summary)} rules"
+    else:
+        note = f"All {len(shown)} rules"
+    print(f"\n{note}.")
 
     SAVED_RESULTS_PATH.mkdir(parents=True, exist_ok=True)
     # PDF (vector), so it stays sharp at whatever size the document sets it
     save_path = SAVED_RESULTS_PATH / f"rule_coverage_{args.model_save_name}_{split}.pdf"
-    plot_rule_coverage(shown, save_path)
+    plot_rule_coverage(shown, save_path, note=note)
     print(f"\nFigure written to {save_path}.")
 
 
