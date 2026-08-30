@@ -32,6 +32,7 @@ def load_and_preprocess_data(exclude_lesion_types: str = "calc") -> pd.DataFrame
             "image_file_path",
             "ROI_mask_file_path",
             "cropped_image_file_path",
+            "breast_laterality",
         ]
     ).reset_index(drop=True)
 
