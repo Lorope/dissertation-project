@@ -44,6 +44,7 @@ janus = []
 gridsearch = "dissertation_project.experiment.gridsearch:main"
 results = "dissertation_project.experiment.analysis.results:main"
 rules_analysis = "dissertation_project.experiment.analysis.rules_analysis:main"
+roc_analysis = "dissertation_project.experiment.analysis.roc_analysis:main"
 
 [tool.uv]
 package=true
