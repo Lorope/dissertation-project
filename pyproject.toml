@@ -38,8 +38,6 @@ dev = [
     "types-tqdm>=4.67.3.20260408",
 ]
 
-janus = []
-
 [project.scripts]
 data = "dissertation_project.experiment.data:main"
 gridsearch = "dissertation_project.experiment.gridsearch:main"
