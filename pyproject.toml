@@ -22,10 +22,10 @@ dependencies = [
     "tqdm>=4.67.3",
     "pyswip",
     "optbinning>=0.20.0",
-    "rulefit>=0.3.1",
     "loguru>=0.7.3",
     "janus-swi>=1.5.3",
     "scipy>=1.17.1",
+    "imodels>=3.0.0",
 ]
 
 [dependency-groups]
@@ -91,5 +91,12 @@ strict_equality = true
 exclude_gitignore = true
 
 [[tool.mypy.overrides]]
-module = ["radiomics", "sklearn.*", "optbinning", "catboost", "rulefit", "joblib"]
+module = [
+    "radiomics",
+    "sklearn.*",
+    "optbinning",
+    "catboost",
+    "imodels",
+    "joblib"
+]
 ignore_missing_imports = true

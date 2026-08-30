@@ -6,7 +6,6 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import ClassVar
 
-import numpy as np
 
 PROJECT_PATH = Path.cwd()
 CBIS_DDSM_R_CSV_PATH = (
@@ -52,7 +51,7 @@ class ModelDefaultParams:
     RULEFIT = MappingProxyType(
         {
             # Only produce rules
-            "model_type": "r",
+            "include_linear": False,
             "random_state": 0,
         }
     )
@@ -195,11 +194,6 @@ class ModelParamGrid:
             "clf__max_rules": [10, 25, 50, 100, 200],
             # Learning rate
             "clf__memory_par": [0.01, 0.05, 0.1, 0.3],
-            "clf__Cs": [
-                np.logspace(-4, 4, 10),  # Default (unconstrained)
-                np.logspace(-3, 0, 10),  # Stronger regularization
-                np.logspace(-2, 1, 10),  # Medium regularisation
-            ],
             # Extra thresholding search
             "threshold__threshold": [0.05, 0.1],
             "corr_filter__threshold": [0.9, 0.95],

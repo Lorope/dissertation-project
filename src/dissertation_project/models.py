@@ -4,7 +4,7 @@ from typing import Any, ClassVar, Self
 import numpy as np
 import pandas as pd
 from catboost import CatBoostClassifier
-from rulefit import RuleFit
+from imodels import RuleFitClassifier
 from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.utils.validation import check_is_fitted
 
@@ -62,23 +62,22 @@ class RuleFitDataFrameClassifier(_KwargsParamsMixin, ClassifierMixin, BaseEstima
     Wraps RuleFit, which indexes X positionally (``X[:, i]``) and so needs a
     numpy array rather than the DataFrame the pipeline hands it. Column names
     are forwarded as RuleFit's ``feature_names`` so the induced rules stay
-    readable instead of referring to ``feature_0``, ``feature_1``, ..."""
+    readable instead of referring to ``feature_0``, ``feature_1``, ...
+    """
 
     _params_attr = "rulefit_params"
 
     def __init__(self, **rulefit_params: Any) -> None:
-        rulefit_params["rfmode"] = "classify"
         self.rulefit_params = rulefit_params
 
     def fit(self, X: pd.DataFrame, y: Sequence[object]) -> Self:
         self.feature_names_in_ = X.columns.to_list()
-        self.model_ = RuleFit(**self.rulefit_params)
+        self.model_ = RuleFitClassifier(**self.rulefit_params)
         self.model_.fit(
             X.to_numpy(), np.asarray(y), feature_names=self.feature_names_in_
         )
-        # RuleFit delegates the final fit to LassoCV/LogisticRegressionCV,
-        # which is what actually knows the label encoding.
-        self.classes_ = self.model_.lscv.classes_
+        # Get label encoding
+        self.classes_ = self.model_.classes_
         return self
 
     def predict(self, X: pd.DataFrame) -> np.ndarray:
@@ -89,9 +88,7 @@ class RuleFitDataFrameClassifier(_KwargsParamsMixin, ClassifierMixin, BaseEstima
     def get_rules(self, exclude_zero_coef: bool = True) -> pd.DataFrame:
         """The induced rules and their coefficients, most important first."""
         check_is_fitted(self, "model_")
-        # Always ask for the unfiltered frame: RuleFit's own exclude_zero_coef
-        # path uses .ix[], which pandas removed in 1.0.
-        rules = self.model_.get_rules(exclude_zero_coef=False)
+        rules = self.model_.get_rules()
         if exclude_zero_coef:
             rules = rules[rules["coef"] != 0]
         return rules.sort_values("importance", ascending=False)  # type: ignore[no-any-return]

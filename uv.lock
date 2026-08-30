@@ -465,6 +465,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "catboost" },
+    { name = "imodels" },
     { name = "janus-swi" },
     { name = "jupyter" },
     { name = "loguru" },
@@ -481,7 +482,6 @@ dependencies = [
     { name = "pygol" },
     { name = "pyradiomics" },
     { name = "pyswip" },
-    { name = "rulefit" },
     { name = "scikit-learn" },
     { name = "scipy" },
     { name = "tqdm" },
@@ -500,6 +500,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "catboost", specifier = ">=1.2.10" },
+    { name = "imodels", specifier = ">=3.0.0" },
     { name = "janus-swi", specifier = ">=1.5.3" },
     { name = "jupyter", specifier = ">=1.1.1" },
     { name = "loguru", specifier = ">=0.7.3" },
@@ -516,7 +517,6 @@ requires-dist = [
     { name = "pygol", git = "https://github.com/danyvarghese/PyGol.git?rev=94d0abf" },
     { name = "pyradiomics", git = "https://github.com/AIM-Harvard/pyradiomics.git?rev=8ed5793" },
     { name = "pyswip", editable = "pyswip" },
-    { name = "rulefit", specifier = ">=0.3.1" },
     { name = "scikit-learn", specifier = "<=1.7.2" },
     { name = "scipy", specifier = ">=1.17.1" },
     { name = "tqdm", specifier = ">=4.67.3" },
@@ -701,6 +701,25 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/1d/e6/718471048fea0366c3e3d1df3acfd914ca66d571cdffcf6d37bbcd725708/immutabledict-4.3.1.tar.gz", hash = "sha256:f844a669106cfdc73f47b1a9da003782fb17dc955a54c80972e0d93d1c63c514", size = 7806, upload-time = "2026-02-15T10:32:34.668Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/a3/ce/f9018bf69ae91b273b6391a095e7c93fa5e1617f25b6ba81ad4b20c9df10/immutabledict-4.3.1-py3-none-any.whl", hash = "sha256:c9facdc0ff30fdb8e35bd16532026cac472a549e182c94fa201b51b25e4bf7bf", size = 5000, upload-time = "2026-02-15T10:32:33.672Z" },
+]
+
+[[package]]
+name = "imodels"
+version = "3.0.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "matplotlib" },
+    { name = "mlxtend" },
+    { name = "numpy" },
+    { name = "pandas" },
+    { name = "requests" },
+    { name = "scikit-learn" },
+    { name = "scipy" },
+    { name = "tqdm" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/69/45/7c140d32619588ab24204f3c06215755938dc6a9b5ae6f2f8a85be359a81/imodels-3.0.0.tar.gz", hash = "sha256:78b6392c9e7f2ae45c341f34c9111b92313871d73ea89bacd541ab953fecb5bb", size = 243816, upload-time = "2026-08-03T03:33:41.615Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/2d/9f/90ce1b8dcc124ef891af4e3c3cbb2f284850b5ca01dc962d67b2b3a8d97c/imodels-3.0.0-py3-none-any.whl", hash = "sha256:2da03e8844db0b50155c567f10ac69942efc17ef4e04945689b4aa8e3564b1e2", size = 278898, upload-time = "2026-08-03T03:33:40.278Z" },
 ]
 
 [[package]]
@@ -1265,6 +1284,23 @@ wheels = [
 ]
 
 [[package]]
+name = "mlxtend"
+version = "0.23.4"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "joblib" },
+    { name = "matplotlib" },
+    { name = "numpy" },
+    { name = "pandas" },
+    { name = "scikit-learn" },
+    { name = "scipy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/ae/10/6caee09c2375bd5bebb1eec23a6ac3e8e3e3adab4014b8c3033047665583/mlxtend-0.23.4.tar.gz", hash = "sha256:ba8c8427cbe65d462c8487511331cae0cdcf9252d92f8687f0a53d311128770f", size = 1283996, upload-time = "2025-01-26T16:02:45.69Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/4c/43/2fc7f76c8891aef148901f1ba3dee65c1cbac00a85ae5ee0dabc2b861256/mlxtend-0.23.4-py3-none-any.whl", hash = "sha256:8675456e2b71841116e5317f6d7aa568848ea2546865eb5eca7192e9b7f395f4", size = 1352350, upload-time = "2025-01-26T16:02:43.208Z" },
+]
+
+[[package]]
 name = "more-itertools"
 version = "11.0.2"
 source = { registry = "https://pypi.org/simple" }
@@ -1654,7 +1690,7 @@ name = "pexpect"
 version = "4.9.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "ptyprocess", marker = "sys_platform != 'emscripten' and sys_platform != 'win32'" },
+    { name = "ptyprocess" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/42/92/cc564bf6381ff43ce1f4d06852fc19a2f11d180f23dc32d9588bee2f149d/pexpect-4.9.0.tar.gz", hash = "sha256:ee7d41123f3c9911050ea2c2dac107568dc43b2d3b0c7557a33212c398ead30f", size = 166450, upload-time = "2023-11-25T09:07:26.339Z" }
 wheels = [
@@ -2279,17 +2315,6 @@ sdist = { url = "https://files.pythonhosted.org/packages/c7/3b/ebda527b56beb90cb
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b8/0c/51f6841f1d84f404f92463fc2b1ba0da357ca1e3db6b7fbda26956c3b82a/ruamel_yaml-0.19.1-py3-none-any.whl", hash = "sha256:27592957fedf6e0b62f281e96effd28043345e0e66001f97683aa9a40c667c93", size = 118102, upload-time = "2026-01-02T16:50:29.201Z" },
 ]
-
-[[package]]
-name = "rulefit"
-version = "0.3.1"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "numpy" },
-    { name = "pandas" },
-    { name = "scikit-learn" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/7f/c3/fe346330bc109056f6eb53107b82e6c32feb87caf062f41f14e530ede706/rulefit-0.3.1.tar.gz", hash = "sha256:623ae22758c0dd6f77a50dd2fcbb1977c063df59431220a7d4b0f04582ad3c4f", size = 25047, upload-time = "2020-06-11T14:17:51.461Z" }
 
 [[package]]
 name = "scikit-learn"
