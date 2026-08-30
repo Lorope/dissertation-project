@@ -1,12 +1,16 @@
+import warnings
 from collections.abc import Sequence
 from typing import Any, ClassVar, Self
 
 import numpy as np
 import pandas as pd
 from catboost import CatBoostClassifier
-from imodels import RuleFitClassifier
 from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.utils.validation import check_is_fitted
+
+# Mute warnings
+with warnings.catch_warnings():
+    from imodels import RuleFitClassifier
 
 
 class _KwargsParamsMixin:
