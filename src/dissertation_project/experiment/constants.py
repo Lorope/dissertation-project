@@ -194,9 +194,7 @@ class ModelParamGrid:
             "clf__max_rules": [10, 25, 50, 100, 200],
             # Learning rate
             "clf__memory_par": [0.01, 0.05, 0.1, 0.3],
-            # Extra thresholding search
-            "threshold__threshold": [0.05, 0.1],
-            "corr_filter__threshold": [0.9, 0.95],
+            # Remove extra thresholding search bc it's too slow
         }
     )
 
