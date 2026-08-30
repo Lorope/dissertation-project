@@ -60,8 +60,8 @@ class ModelDefaultParams:
             "random_state": 0,
             # Reduce calculations needed
             "probability": False,
-            "cache_size": 500,
-            "max_iter": 5_000_000,
+            "cache_size": 1000,
+            "max_iter": 500_000,
         }
     )
     PYGOL = MappingProxyType(
