@@ -17,9 +17,8 @@ import joblib
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import pydicom
-import pydicom.uid
 
+from dissertation_project.experiment.roi_retention import read_dicom
 from dissertation_project.experiment.constants import (
     CBIS_DDSM_R_CSV_PATH,
     METADATA_COLS,
@@ -32,17 +31,6 @@ from dissertation_project.experiment.data import load_preprocessed_data
 from dissertation_project.models import RuleFitDataFrameClassifier
 from dissertation_project.pipeline import MODELS
 from dissertation_project.rules import RuleCoverageMixin
-
-
-def read_dicom(path: Path) -> np.ndarray:
-    """Read a CBIS-DDSM DICOM as a 2D array."""
-    dataset = pydicom.dcmread(path)
-    # Lifted transfer syntax correction from `cbis-ddsm-r/preprocessing/image_utils.py`
-    dataset.file_meta.TransferSyntaxUID = pydicom.uid.ImplicitVRLittleEndian
-    image = np.asarray(dataset.pixel_array)
-    if image.ndim > 2:
-        image = image[:, :, 0]
-    return image
 
 
 def _shrink(image: np.ndarray, interpolation: int = cv2.INTER_AREA) -> np.ndarray:
