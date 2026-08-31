@@ -148,9 +148,7 @@ class ModelParamGrid:
             "clf__max_ctr_complexity": [2, 4],
             "clf__boosting_type": ["Ordered", "Plain"],
             "clf__auto_class_weights": [None, "Balanced"],
-            # Extra thresholding search
-            "threshold__threshold": [0.05, 0.1],
-            "corr_filter__threshold": [0.9, 0.95],
+            # Remove extra thresholding search bc it's too slow
         }
     )
     RANDOMFOREST = MappingProxyType(
