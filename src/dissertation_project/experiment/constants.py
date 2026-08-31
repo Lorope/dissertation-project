@@ -16,6 +16,14 @@ SAVED_DATA_PATH = ARTIFACTS_PATH / "data/"
 SAVED_MODELS_PATH = ARTIFACTS_PATH / "models/"
 SAVED_RESULTS_PATH = ARTIFACTS_PATH / "results/"
 SAVED_EXAMPLES_PATH = SAVED_RESULTS_PATH / "examples/"
+# The type of lesion to exclude
+DEFAULT_EXCLUDE_LESION_TYPE = "calc"
+
+# Path to the per-row ROI retention audit, which excludes rows for which their
+# ROI masks overlap with zeroed pixels.
+ROI_RETENTION_AUDIT_PATH = SAVED_DATA_PATH / "roi_retention_audit.csv"
+# Lower threshold for percentage of zeroed pixels in ROI to be considered invalid.
+MIN_ROI_RETENTION: float = 1.0
 
 # The paths to the preprocessed mammograms and ROI masks
 PROCESSED_IMG_ROOT = PROJECT_PATH / "cbis-ddsm-r/data/CBIS-DDSM-R/img"

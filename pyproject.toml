@@ -44,7 +44,8 @@ gridsearch = "dissertation_project.experiment.gridsearch:main"
 results = "dissertation_project.experiment.analysis.results:main"
 rules_analysis = "dissertation_project.experiment.analysis.rules_analysis:main"
 roc_analysis = "dissertation_project.experiment.analysis.roc_analysis:main"
-explain_examples = "dissertation_project.experiment.analysis.explain_examples:main"
+explain_example = "dissertation_project.experiment.analysis.explain_example:main"
+roi_retention_audit = "dissertation_project.experiment.roi_retention_audit:main"
 
 [tool.uv]
 package=true

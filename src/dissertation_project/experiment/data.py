@@ -10,14 +10,52 @@ from sklearn.model_selection import GroupShuffleSplit
 
 from dissertation_project.experiment.constants import (
     CBIS_DDSM_R_CSV_PATH,
+    DEFAULT_EXCLUDE_LESION_TYPE,
+    MIN_ROI_RETENTION,
+    ROI_RETENTION_AUDIT_PATH,
     SAVED_DATA_PATH,
 )
 
-DEFAULT_EXCLUDE_LESION_TYPE = "calc"
+
+def apply_roi_retention_exclusions(data: pd.DataFrame) -> pd.DataFrame:
+    """
+    Drop rows where lesion ROI contains pixels zeroed by cbis-ddsm-r preprocessing.
+    This is because radiomics would have been calculated over blank pixels,
+    making them invalid.
+
+    Also drops rows where mask is missing, unreadables, or the wrong shape.
+
+    Uses the audit CSV created by `analysis/roi_retention.py`.
+    """
+    if not ROI_RETENTION_AUDIT_PATH.is_file():
+        raise FileNotFoundError(
+            f"{ROI_RETENTION_AUDIT_PATH} not found. Run `roi_retention.py` first."
+        )
+    audit = pd.read_csv(ROI_RETENTION_AUDIT_PATH, index_col="row_id")
+
+    # Identify if the audit contains the latest data
+    uncovered = data.index.difference(audit.index)
+    if len(uncovered) > 0:
+        raise ValueError("ROI retention audit is stale. Rerun the audit.")
+
+    # Identify rows to drop (below thresh or invalid)
+    bad = audit.index[
+        (audit["mask_status"] != "ok")
+        | (audit["retained_fraction"] < MIN_ROI_RETENTION)
+    ].intersection(data.index)
+
+    logger.info(
+        f"Excluding {len(bad)}/{len(data)} rows with ROI retention "
+        f"< {MIN_ROI_RETENTION} or an unusable mask"
+    )
+    return data.drop(index=bad)
 
 
 def load_and_preprocess_data(exclude_lesion_types: str = "calc") -> pd.DataFrame:
     data = pd.read_csv(CBIS_DDSM_R_CSV_PATH, index_col="Unnamed: 0")
+
+    # Drop lesions the preprocessing erased from the image
+    data = apply_roi_retention_exclusions(data)
 
     # Drop null columns
     data = data.dropna(axis=1, how="all")
@@ -37,7 +75,7 @@ def load_and_preprocess_data(exclude_lesion_types: str = "calc") -> pd.DataFrame
             "cropped_image_file_path",
             "breast_laterality",
         ]
-    ).reset_index(drop=True)
+    )
 
     if exclude_lesion_types == "calc":
         data = data[data["abnormality_type"] != "calcification"]
