@@ -1,4 +1,3 @@
-import warnings
 from argparse import ArgumentParser
 from collections.abc import Mapping, Sequence
 from typing import Any, cast

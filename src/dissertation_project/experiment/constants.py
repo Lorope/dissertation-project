@@ -131,9 +131,7 @@ class ModelParamGrid:
             "clf__clauselength": [3, 4, 5],
             "clf__evalfn": ["coverage", "laplace", "compression", "wracc", "auto_m"],
             "clf__noise": [3, 10, 30, 50],
-            # Extra thresholding search
-            "threshold__threshold": [0.05, 0.1],
-            "corr_filter__threshold": [0.9, 0.95],
+            # Remove extra thresholding search bc it's too slow
         }
     )
     CATBOOST = MappingProxyType(
@@ -168,9 +166,7 @@ class ModelParamGrid:
                 "clf__kernel": ["linear"],
                 "clf__C": [0.01, 0.1, 1, 10, 100],
                 "clf__class_weight": [None, "balanced"],
-                # Extra thresholding search
-                "threshold__threshold": [0.05, 0.1],
-                "corr_filter__threshold": [0.9, 0.95],
+                # Remove extra thresholding search bc it's too slow
             }
         ),
         MappingProxyType(
@@ -179,9 +175,7 @@ class ModelParamGrid:
                 "clf__C": [0.01, 0.1, 1, 10, 100],
                 "clf__gamma": ["scale", 0.01, 0.1, 1],
                 "clf__class_weight": [None, "balanced"],
-                # Extra thresholding search
-                "threshold__threshold": [0.05, 0.1],
-                "corr_filter__threshold": [0.9, 0.95],
+                # Remove extra thresholding search bc it's too slow
             }
         ),
         MappingProxyType(
@@ -192,9 +186,7 @@ class ModelParamGrid:
                 "clf__gamma": ["scale", 0.1],
                 "clf__coef0": [0.0, 1.0],
                 "clf__class_weight": [None, "balanced"],
-                # Extra thresholding search
-                "threshold__threshold": [0.05, 0.1],
-                "corr_filter__threshold": [0.9, 0.95],
+                # Remove extra thresholding search bc it's too slow
             }
         ),
         MappingProxyType(
@@ -204,9 +196,7 @@ class ModelParamGrid:
                 "clf__gamma": ["scale", 0.01, 0.1, 1],
                 "clf__coef0": [0.0, 1.0],
                 "clf__class_weight": [None, "balanced"],
-                # Extra thresholding search
-                "threshold__threshold": [0.05, 0.1],
-                "corr_filter__threshold": [0.9, 0.95],
+                # Remove extra thresholding search bc it's too slow
             }
         ),
     )
