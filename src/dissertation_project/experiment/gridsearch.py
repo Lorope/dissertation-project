@@ -22,12 +22,6 @@ from dissertation_project.experiment.constants import (
 from dissertation_project.experiment.data import load_preprocessed_data
 from dissertation_project.pipeline import make_pipeline
 
-warnings.filterwarnings(
-    "ignore",
-    message=".*force_all_finite.*",
-    category=FutureWarning,
-)
-
 
 def run_gridsearch_fit(
     X_train: pd.DataFrame,

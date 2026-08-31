@@ -9,3 +9,9 @@ warnings.filterwarnings(
     message=r"builtin type (SwigPyPacked|SwigPyObject|swigvarlink) has no __module__ attribute",
     category=DeprecationWarning,
 )
+
+warnings.filterwarnings(
+    "ignore",
+    message=".*force_all_finite.*",
+    category=FutureWarning,
+)
