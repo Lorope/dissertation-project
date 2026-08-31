@@ -18,7 +18,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from dissertation_project.experiment.roi_retention import read_dicom
+from dissertation_project.experiment.roi_audit import read_dicom
 from dissertation_project.experiment.constants import (
     CBIS_DDSM_R_CSV_PATH,
     METADATA_COLS,
