@@ -21,6 +21,9 @@ SAVED_BINNING_PATH = SAVED_RESULTS_PATH / "binning/"
 # The type of lesion to exclude
 DEFAULT_EXCLUDE_LESION_TYPE = "calc"
 
+# Column `data.py` uses to carry official-split membership
+OFFICIAL_SPLIT_COL = "official_split"
+
 # Path to the per-row ROI retention audit, which excludes rows for which their
 # ROI masks overlap with zeroed pixels.
 ROI_RETENTION_AUDIT_PATH = SAVED_DATA_PATH / "roi_retention_audit.csv"

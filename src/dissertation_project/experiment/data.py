@@ -6,15 +6,37 @@ from argparse import ArgumentParser
 import numpy as np
 import pandas as pd
 from loguru import logger
-from sklearn.model_selection import GroupShuffleSplit
 
 from dissertation_project.experiment.constants import (
     CBIS_DDSM_R_CSV_PATH,
     DEFAULT_EXCLUDE_LESION_TYPE,
     MIN_ROI_RETENTION,
+    OFFICIAL_SPLIT_COL,
     ROI_RETENTION_AUDIT_PATH,
     SAVED_DATA_PATH,
 )
+
+# The folder prefix on `image_file_path` records which of the four
+# case-description files a lesion came from, and so which side of CBIS-DDSM's
+# own partition it belongs to.
+_OFFICIAL_SPLIT_PREFIXES = {
+    "Mass-Training": "train",
+    "Calc-Training": "train",
+    "Mass-Test": "test",
+    "Calc-Test": "test",
+}
+
+
+def official_split_membership(image_paths: pd.Series) -> pd.Series:
+    """Map each row to "train"/"test" according to the split CBIS-DDSM ships."""
+    membership = image_paths.str.split("_").str[0].map(_OFFICIAL_SPLIT_PREFIXES)
+    unknown = image_paths[membership.isna()]
+    if not unknown.empty:
+        raise ValueError(
+            f"{len(unknown)} rows have an unrecognised image path prefix, so their "
+            f"official split cannot be determined, e.g. {unknown.iloc[0]!r}"
+        )
+    return membership
 
 
 def apply_roi_retention_exclusions(data: pd.DataFrame) -> pd.DataFrame:
@@ -65,9 +87,13 @@ def load_and_preprocess_data(exclude_lesion_types: str = "calc") -> pd.DataFrame
     # Coerce targets to two classes for Aleph (benign-without-callback counts as benign)
     data["pathology"] = data["pathology"].replace("BENIGN_WITHOUT_CALLBACK", "BENIGN")
 
+    # Keep which side of CBIS-DDSM's own partition each row falls on
+    data[OFFICIAL_SPLIT_COL] = official_split_membership(data["image_file_path"])
+
     # Drop identifiers/paths that are not features
     data = data.drop(
         columns=[
+            "lesion_id",
             "abnormality_id",
             "assessment",
             "image_file_path",
@@ -92,11 +118,13 @@ def load_and_preprocess_data(exclude_lesion_types: str = "calc") -> pd.DataFrame
     clinical_cols = [
         c
         for c in data.columns
-        if (("original" not in c) and (c not in ["pathology", "patient_id"]))
+        if (
+            ("original" not in c)
+            and (c not in ["pathology", "patient_id", OFFICIAL_SPLIT_COL])
+        )
     ]
 
-    # TODO Change this to say "number of lesions in different views", unless doing true lesion-level
-    logger.info(f"{data.shape[0]} lesions, {len(radiomics_cols)} radiomics features")
+    logger.info(f"{data.shape[0]} lesion-views, {len(radiomics_cols)} radiomics features")
 
     with open(SAVED_DATA_PATH / "radiomics_cols.pkl", "wb") as f:
         pickle.dump(radiomics_cols, f)
@@ -117,12 +145,20 @@ def split_data(data: pd.DataFrame) -> dict[str, pd.DataFrame | pd.Series | np.nd
     train_idx: np.ndarray
     test_idx: np.ndarray
 
-    X: pd.DataFrame = data.drop(columns=["patient_id", "pathology"])
+    membership = data[OFFICIAL_SPLIT_COL]
+    X: pd.DataFrame = data.drop(columns=["patient_id", "pathology", OFFICIAL_SPLIT_COL])
     y: pd.Series = data["pathology"]
     groups = data["patient_id"]
 
-    splitter = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=40)
-    train_idx, test_idx = next(splitter.split(X, y, groups))
+    
+    # CBIS-DDSM partitioned each lesion type separately, so a patient never
+    # spans both sides within one type
+    train_idx = np.flatnonzero(membership.to_numpy() == "train")
+    test_idx = np.flatnonzero(membership.to_numpy() == "test")
+    logger.info(
+        f"Using the official CBIS-DDSM split: "
+        f"{len(train_idx)} train / {len(test_idx)} test rows"
+    )
 
     X_train, X_test = X.iloc[train_idx], X.iloc[test_idx]
     y_train, y_test = y.iloc[train_idx], y.iloc[test_idx]
