@@ -36,6 +36,15 @@ from dissertation_project.rules import RuleCoverageMixin
 PANEL_CHOICES = ("raw", "processed", "mask", "overlay")
 
 
+def _panel_suffix(panels: tuple[str, ...]) -> str:
+    """
+    First letter of each selected panel, in canonical order — a compact
+    filename tag so re-runs with different panel sets don't overwrite.
+    """
+    selected = set(panels)
+    return "".join(p[0] for p in PANEL_CHOICES if p in selected)
+
+
 def _shrink(image: np.ndarray, interpolation: int = cv2.INTER_AREA) -> np.ndarray:
     # Downsample large dicom images
     downsample_factor = 4
@@ -209,7 +218,8 @@ def explain_zeroed_example(
     meta: pd.Series = csv.loc[label]  # type: ignore[assignment]
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    figure_path = out_dir / f"zeroed_{label}.png"
+    suffix = _panel_suffix(panels)
+    figure_path = out_dir / f"zeroed_{label}_{suffix}.png"
     raw = read_dicom(RAW_IMG_ROOT / str(meta["image_file_path"]))
     processed = read_dicom(PROCESSED_IMG_ROOT / str(meta["image_file_path"]))
     mask = read_dicom(RAW_IMG_ROOT / str(meta["ROI_mask_file_path"]))
@@ -226,7 +236,7 @@ def explain_zeroed_example(
     ]
     text = "\n".join(report)
     print(text)
-    report_path = out_dir / f"zeroed_{label}.txt"
+    report_path = out_dir / f"zeroed_{label}_{suffix}.txt"
     report_path.write_text(text + "\n")
     print(f"Report written to {report_path}")
 
@@ -254,7 +264,8 @@ def explain_example(
     meta = csv.loc[label]
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    figure_path = out_dir / f"example_{label}.png"
+    suffix = _panel_suffix(panels)
+    figure_path = out_dir / f"example_{label}_{suffix}.png"
     raw = read_dicom(RAW_IMG_ROOT / str(meta["image_file_path"]))
     processed = read_dicom(PROCESSED_IMG_ROOT / str(meta["image_file_path"]))
     mask = read_dicom(RAW_IMG_ROOT / str(meta["ROI_mask_file_path"]))
@@ -299,7 +310,7 @@ def explain_example(
 
     text = "\n".join(report)
     print(text)
-    report_path = out_dir / f"example_{label}.txt"
+    report_path = out_dir / f"example_{label}_{suffix}.txt"
     report_path.write_text(text + "\n")
     print(f"Report written to {report_path}")
 
