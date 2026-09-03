@@ -24,6 +24,7 @@ from dissertation_project.experiment.constants import (
     METADATA_COLS,
     PROCESSED_IMG_ROOT,
     RAW_IMG_ROOT,
+    ROI_RETENTION_AUDIT_PATH,
     SAVED_EXAMPLES_PATH,
     SAVED_MODELS_PATH,
 )
@@ -31,6 +32,8 @@ from dissertation_project.experiment.data import load_preprocessed_data
 from dissertation_project.models import RuleFitDataFrameClassifier
 from dissertation_project.pipeline import MODELS
 from dissertation_project.rules import RuleCoverageMixin
+
+PANEL_CHOICES = ("raw", "processed", "mask", "overlay")
 
 
 def _shrink(image: np.ndarray, interpolation: int = cv2.INTER_AREA) -> np.ndarray:
@@ -49,10 +52,11 @@ def save_case_figure(
     mask: np.ndarray,
     meta: pd.Series,
     save_path: Path,
+    panels: tuple[str, ...] = PANEL_CHOICES,
 ) -> None:
     """
-    Raw mammogram, the processed image the radiomics were computed on, the ROI
-    mask, and the mask outlined on the processed image.
+    Any subset of: raw mammogram, the processed image the radiomics were
+    computed on, the ROI mask, and the mask outlined on the processed image.
     """
     if mask.shape != raw.shape:
         mask = cv2.resize(mask, (raw.shape[1], raw.shape[0]))
@@ -64,20 +68,26 @@ def save_case_figure(
     binary = (small_mask > 0).astype(np.uint8)
     contours, _ = cv2.findContours(binary, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
-    fig, axes = plt.subplots(1, 4, figsize=(14, 5))
-    titles = ("Mammogram", "Processed (model input)", "ROI mask", "Overlay")
-    for ax, title in zip(axes, titles):
+    panel_specs = {
+        "raw": ("Mammogram", small_raw, False),
+        "processed": ("Processed (model input)", small_processed, False),
+        "mask": ("ROI mask", small_mask, False),
+        "overlay": ("Overlay", small_processed, True),
+    }
+    fig, axes = plt.subplots(
+        1, len(panels), figsize=(3.5 * len(panels), 5), squeeze=False
+    )
+    for ax, key in zip(axes[0], panels):
+        title, image, draw_contours = panel_specs[key]
         ax.set_title(title)
         ax.set_axis_off()
-    axes[0].imshow(small_raw, cmap="gray")
-    axes[1].imshow(small_processed, cmap="gray")
-    axes[2].imshow(small_mask, cmap="gray")
-    axes[3].imshow(small_processed, cmap="gray")
-    for contour in contours:
-        points = contour.squeeze(axis=1)
-        # Close the outline back to its starting point
-        points = np.vstack([points, points[:1]])
-        axes[3].plot(points[:, 0], points[:, 1], color="red", linewidth=1.2)
+        ax.imshow(image, cmap="gray")
+        if draw_contours:
+            for contour in contours:
+                points = contour.squeeze(axis=1)
+                # Close the outline back to its starting point
+                points = np.vstack([points, points[:1]])
+                ax.plot(points[:, 0], points[:, 1], color="red", linewidth=1.2)
 
     fig.suptitle(
         f"{meta['patient_id']} {meta['breast_laterality']} {meta['image_view']} "
@@ -162,8 +172,71 @@ def ilp_report(
     return lines
 
 
+def _zeroed_row_ids() -> list[int]:
+    """Dataset row ids where preprocessing fully zeroed the lesion ROI."""
+    if not ROI_RETENTION_AUDIT_PATH.is_file():
+        raise SystemExit(
+            f"{ROI_RETENTION_AUDIT_PATH} not found. Run `roi_audit` first."
+        )
+    audit = pd.read_csv(ROI_RETENTION_AUDIT_PATH, index_col="row_id")
+    zeroed = audit.index[
+        (audit["mask_status"] == "ok") & (audit["retained_fraction"] == 0.0)
+    ]
+    return [int(i) for i in zeroed]
+
+
+def explain_zeroed_example(
+    position: int, panels: tuple[str, ...], out_dir: Path
+) -> None:
+    """
+    Render a lesion whose ROI was fully zeroed by preprocessing.
+
+    These rows are dropped by `data.py` before the train/test split, so no
+    model prediction is possible — this only writes the image panels and
+    the audit context.
+    """
+    row_ids = _zeroed_row_ids()
+    if not row_ids:
+        raise SystemExit("No fully zeroed rows found in the ROI audit.")
+    if not 0 <= position < len(row_ids):
+        raise SystemExit(
+            f"position must be in [0, {len(row_ids) - 1}] "
+            f"({len(row_ids)} zeroed rows), got {position}"
+        )
+
+    label = row_ids[position]
+    csv = pd.read_csv(CBIS_DDSM_R_CSV_PATH, index_col="Unnamed: 0")
+    meta: pd.Series = csv.loc[label]  # type: ignore[assignment]
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    figure_path = out_dir / f"zeroed_{label}.png"
+    raw = read_dicom(RAW_IMG_ROOT / str(meta["image_file_path"]))
+    processed = read_dicom(PROCESSED_IMG_ROOT / str(meta["image_file_path"]))
+    mask = read_dicom(RAW_IMG_ROOT / str(meta["ROI_mask_file_path"]))
+    save_case_figure(raw, processed, mask, meta, figure_path, panels=panels)
+
+    report = [
+        f"Zeroed-ROI example {position} of {len(row_ids)} (dataset row {label})",
+        "The lesion ROI was fully erased by preprocessing; row excluded from"
+        " training/eval.",
+        "",
+        *(f"{col:<20}{meta[col]}" for col in METADATA_COLS),
+        "",
+        f"Figure written to {figure_path}",
+    ]
+    text = "\n".join(report)
+    print(text)
+    report_path = out_dir / f"zeroed_{label}.txt"
+    report_path.write_text(text + "\n")
+    print(f"Report written to {report_path}")
+
+
 def explain_example(
-    position: int, feature_set: str, models: list[str], out_dir: Path
+    position: int,
+    feature_set: str,
+    models: list[str],
+    out_dir: Path,
+    panels: tuple[str, ...] = PANEL_CHOICES,
 ) -> None:
     data = load_preprocessed_data()
     X_test: pd.DataFrame = data["X_test"]  # type: ignore[assignment]
@@ -185,7 +258,7 @@ def explain_example(
     raw = read_dicom(RAW_IMG_ROOT / str(meta["image_file_path"]))
     processed = read_dicom(PROCESSED_IMG_ROOT / str(meta["image_file_path"]))
     mask = read_dicom(RAW_IMG_ROOT / str(meta["ROI_mask_file_path"]))
-    save_case_figure(raw, processed, mask, meta, figure_path)
+    save_case_figure(raw, processed, mask, meta, figure_path, panels=panels)
 
     report = [
         f"Holdout example {position} (dataset row {label})",
@@ -238,7 +311,10 @@ def main() -> None:
         type=int,
         nargs="?",
         default=0,
-        help="Position of the example in the holdout set (0-based).",
+        help=(
+            "Position of the example in the holdout set (0-based). "
+            "With --zeroed, indexes into the list of fully zeroed rows instead."
+        ),
     )
     parser.add_argument(
         "--feature-set",
@@ -247,8 +323,29 @@ def main() -> None:
         choices=["cli_rad", "cli", "rad"],
         help="Which fitted feature-set variant of each model to query.",
     )
+    parser.add_argument(
+        "--panels",
+        nargs="+",
+        choices=PANEL_CHOICES,
+        default=list(PANEL_CHOICES),
+        help="Which image panels to draw (default: all four).",
+    )
+    parser.add_argument(
+        "--zeroed",
+        action="store_true",
+        help=(
+            "Render an example whose ROI was fully zeroed by preprocessing "
+            "(excluded from training/eval; no model predictions are shown)."
+        ),
+    )
     args = parser.parse_args()
-    explain_example(args.position, args.feature_set, list(MODELS), SAVED_EXAMPLES_PATH)
+    panels = tuple(args.panels)
+    if args.zeroed:
+        explain_zeroed_example(args.position, panels, SAVED_EXAMPLES_PATH)
+    else:
+        explain_example(
+            args.position, args.feature_set, list(MODELS), SAVED_EXAMPLES_PATH, panels
+        )
 
 
 if __name__ == "__main__":
