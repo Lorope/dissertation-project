@@ -70,6 +70,9 @@ class FeatureNames(EnumConstant):
     ROI_FILE_PATH = "ROI_mask_file_path"
     CROPPED_FILE_PATH = "cropped_image_file_path"
     FOUR_VIEWS = "has_four_views"
+    # One row of the merged case-description files, i.e. one lesion view.
+    # Used to join features back to lesion rather than whole mammo
+    LESION_ID = "lesion_id"
 
 
 class RadiomicsFeatureNames(EnumConstant):

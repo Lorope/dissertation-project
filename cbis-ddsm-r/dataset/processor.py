@@ -48,7 +48,11 @@ class CBISDDSMMetadataProcessor:
 
     def _create_radiomics_dataset(self, orginial_dataframe):
         radiomics_dataframe = orginial_dataframe[
-            [FeatureNames.IMG_FILE_PATH, FeatureNames.ROI_FILE_PATH]
+            [
+                FeatureNames.LESION_ID,
+                FeatureNames.IMG_FILE_PATH,
+                FeatureNames.ROI_FILE_PATH,
+            ]
         ]
         radiomics_dataframe = radiomics_dataframe.rename(
             columns={
@@ -72,6 +76,7 @@ class CBISDDSMMetadataProcessor:
             dataframes.append(dataframe)
 
         features = [
+            FeatureNames.LESION_ID,
             FeatureNames.PATIENT_ID,
             FeatureNames.BREAST_DENSITY,
             FeatureNames.BREAST_LATERALITY,
@@ -91,6 +96,9 @@ class CBISDDSMMetadataProcessor:
         ]
 
         self.dataframe = pd.concat(dataframes, ignore_index=True)
+        # One id per lesion view. `image_file_path` is the whole mammogram and is
+        # shared by every lesion in it, so it cannot be used to key a lesion.
+        self.dataframe[FeatureNames.LESION_ID] = range(len(self.dataframe))
         self.dataframe = self.dataframe[features]
         self.dataframe.to_csv(CBISDDSMPaths.CBIS_DDSM_DATASET_CSV_PATH, index=False)
         logger.info(

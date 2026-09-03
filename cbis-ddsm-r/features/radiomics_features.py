@@ -61,9 +61,10 @@
 
 
 import os
+import glob
 import pandas as pd
+import pydicom
 from tqdm import tqdm
-from typing import Optional
 import SimpleITK as sitk
 from loguru import logger
 from radiomics import featureextractor
@@ -73,7 +74,7 @@ from preprocessing.image_utils import dicom_to_array
 from consts.paths import CBISDDSMRPaths, CBISDDSMPaths
 from consts.consts import RadiomicsFeatureNames, FeatureNames
 
-_extractor: Optional[featureextractor.RadiomicsFeatureExtractor] = None
+_extractor: featureextractor.RadiomicsFeatureExtractor | None = None
 
 
 def _init_worker(settings: dict) -> None:
@@ -82,15 +83,44 @@ def _init_worker(settings: dict) -> None:
     _extractor.enableFeatureClassByName("shape2D")
 
 
-def _process_row(args: tuple) -> Optional[tuple[int, dict]]:
+def _dicom_shape(path: str) -> tuple:
+    """(rows, columns) of a DICOM, read from the header only."""
+    dataset = pydicom.dcmread(path, stop_before_pixels=True)
+    return (int(dataset.Rows), int(dataset.Columns))
+
+
+def _resolve_mask_path(mask_id: str, image_path: str) -> str | None:
+    """
+    Return the file in the lesion's ROI series that is the full-size mask.
+
+    The order of the mask and the cropped image are not consistent.
+    """
+    series_dir = os.path.join(
+        CBISDDSMPaths.CBIS_DDSM_IMG_PATH, os.path.dirname(mask_id)
+    )
+    want = _dicom_shape(image_path)
+    for candidate in sorted(glob.glob(os.path.join(series_dir, "*.dcm"))):
+        try:
+            if _dicom_shape(candidate) == want:
+                return candidate
+        except Exception:
+            continue
+    return None
+
+
+def _process_row(args: tuple) -> tuple[int, dict] | None:
     index, row = args
 
     image_id = str(row[RadiomicsFeatureNames.IMAGE])
     mask_id = str(row[RadiomicsFeatureNames.MASK])
     image_path = os.path.join(CBISDDSMRPaths.CBIS_DDSM_R_IMG_PATH, image_id)
-    mask_path = os.path.join(CBISDDSMPaths.CBIS_DDSM_IMG_PATH, mask_id)
 
     try:
+        mask_path = _resolve_mask_path(mask_id, image_path)
+        if mask_path is None:
+            logger.error(f"No full-size mask in ROI series for {mask_id}")
+            return None
+
         handler = LocalHandler()
         image_dcm = handler.read_dicom(image_path)
         label_dcm = handler.read_dicom(mask_path)
@@ -108,6 +138,11 @@ def _process_row(args: tuple) -> Optional[tuple[int, dict]]:
             if not (k.startswith("diagnostics") or k.startswith("general"))
         }
         clean_result[FeatureNames.IMG_FILE_PATH] = image_id
+        # Tie features to lesion not mammo and record mask for later use
+        clean_result[FeatureNames.LESION_ID] = row[FeatureNames.LESION_ID]
+        clean_result[FeatureNames.ROI_FILE_PATH] = os.path.relpath(
+            mask_path, CBISDDSMPaths.CBIS_DDSM_IMG_PATH
+        )
         return (index, clean_result)
 
     except Exception as e:
