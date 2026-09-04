@@ -160,9 +160,7 @@ class ModelParamGrid:
             "clf__min_samples_leaf": [1, 3, 5],
             "clf__class_weight": [None, "balanced", "balanced_subsample"],
             "clf__criterion": ["gini", "entropy"],
-            # Extra thresholding search
-            "threshold__threshold": [0.05, 0.1],
-            "corr_filter__threshold": [0.9, 0.95],
+            # Remove extra thresholding search bc it's too slow
         }
     )
     SVC = (
