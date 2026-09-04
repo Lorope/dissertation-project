@@ -133,10 +133,18 @@ def plot_binning(
     )
     for split in splits:
         ax_hist.axvline(split, color=CUTOFF_COLOUR, linestyle="--", linewidth=0.9)
+    axis_label = feature.removeprefix("original_")
     if scale:
-        ax_hist.set_xscale(scale.pop("value"), **scale)
+        name = scale.pop("value")
+        ax_hist.set_xscale(name, **scale)
+        # The bottom axis stays linear-in-level, so say which one is warped.
+        axis_label += (
+            " (log x axis)"
+            if name == "log"
+            else f" (asinh x axis, linear within \u00b1{scale['linear_width']:.3g})"
+        )
     ax_hist.set_ylabel("views")
-    ax_hist.set_xlabel(feature.removeprefix("original_"))
+    ax_hist.set_xlabel(axis_label)
     # Above the axes, outside the plotting area, so it never covers the data.
     ax_hist.legend(loc="lower right", bbox_to_anchor=(1, 1), ncols=2, borderaxespad=0)
 
