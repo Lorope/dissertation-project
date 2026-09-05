@@ -1,4 +1,3 @@
-
 \documentclass[12pt]{report}
 \usepackage[a4paper, margin=1in]{geometry}
 \usepackage{graphicx}
@@ -7,19 +6,68 @@
 \usepackage{hyperref}
 \usepackage{titlesec}
 \usepackage{caption}
+\usepackage{subcaption}
 \usepackage{longtable}
 \usepackage{tocloft}
 \usepackage{natbib}
+\usepackage[centertags,reqno]{amsmath}
+\usepackage{amssymb}
+
+%==================== Symbols and maths shorthands ====================
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+T\kern-.1667em\lower.5ex\hbox{E}\kern-.125emX }}
+
+\newcommand{\ceil}[1]{\ensuremath{\left\lceil#1\right\rceil}}
+\newcommand{\floor}[1]{\ensuremath{\left\lfloor#1\right\rfloor}}
+\newcommand{\abs}[1]{\ensuremath{\left|#1\right|}}
+\newcommand{\E}{\ensuremath{\mathbb{E}}}
+\newcommand{\expect}[1]{\ensuremath{\E\left\{#1\right\}}}
+\newcommand{\prob}[1]{\ensuremath{\Pr\left\{#1\right\}}}
+\renewcommand{\vec}[1]{\ensuremath{\mathbf{#1}}}
+
+%==================== Document metadata ====================
+\newcommand{\disstitle}{[Insert Dissertation Title Here]}
+\newcommand{\dissauthor}{Loic Peron}
+\newcommand{\dissurn}{6899778}
+\newcommand{\disssupervisor}{Alireza Tamaddoni Nezhad}
+\newcommand{\dissyear}{2025--2026}
+\newcommand{\disswordcount}{[Insert word count here]}
 
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{1em}
 \onehalfspacing
 
+\renewcommand{\bibname}{References}
+
 \pagestyle{fancy}
 \fancyhf{}
-\rhead{DISSERTATION Title as a running header}
+\setlength{\headheight}{15pt} % avoids the fancyhdr headheight warning
+\rhead{\disstitle}
 \lhead{}
 \cfoot{\thepage}
+
+% Used by glossary.tex and abbrev.tex.
+\newenvironment{dictionary}[1]
+   {%
+   \chapter*{#1}
+   \addcontentsline{toc}{chapter}{#1}
+   \markright{\MakeUppercase{#1}}
+   \begin{list}{}{
+   \setlength{\topsep}{0pt}
+   \setlength{\partopsep}{0pt}
+   \setlength{\itemsep}{0pt}
+   \setlength{\parsep}{0pt}
+   \setlength{\listparindent}{0pt}
+   \setlength{\labelsep}{0pt}
+   \setlength{\labelwidth}{0.75in}
+   \setlength{\rightmargin}{0pt}
+   \setlength{\itemindent}{0pt}
+   \setlength{\leftmargin}{0.75in}
+   \renewcommand{\makelabel}[1]{##1\hfill}
+   }}
+   {%
+   \end{list}
+   }
 
 \begin{document}
 
@@ -27,16 +75,16 @@
 \begin{titlepage}
 \begin{center}
     \vspace*{1cm}
-    \includegraphics[width=0.4\textwidth]{Figures/cluster.pdf}\\[1.5cm]
+    \includegraphics[width=0.45\textwidth]{Figures/UniofSurrey.pdf}\\[1.5cm]
 
-    \Huge \textbf{[Insert Dissertation Title Here]} \\[1.5cm]
+    \Huge \textbf{\disstitle} \\[1.5cm]
 
     \Large \textbf{School of Computer Science and Electronic Engineering}\\[0.5cm]
     \Large \textbf{MSc Data Science} \\[0.5cm]
-    \large Academic Year 2024--2025 \\[2cm]
+    \large Academic Year \dissyear \\[2cm]
 
-    \large A project report submitted by: \textbf{[Insert Full Name \& Student ID]} \\[0.5cm]
-    \large A project supervised by: \textbf{[Supervisor Name]} \\[1cm]
+    \large A project report submitted by: \textbf{\dissauthor{} (URN \dissurn)} \\[0.5cm]
+    \large A project supervised by: \textbf{\disssupervisor} \\[1cm]
 
     \large A report submitted in partial fulfilment of the requirement\\
     for the degree of Master of Science\\[1cm]
@@ -51,24 +99,20 @@
 \end{titlepage}
 
 %==================== Abstract ====================
-\chapter*{Abstract}
-\addcontentsline{toc}{chapter}{Abstract}
 \input{abstract}
 
 %==================== Highlights ====================
 \chapter*{Highlights}
 \addcontentsline{toc}{chapter}{Highlights}
 \begin{itemize}
-    \item Developed a novel machine learning model for predictive analytics.
-    \item Implemented data preprocessing techniques on real-world dataset.
-    \item Model achieved 92\% accuracy using ensemble techniques.
-    \item Compared multiple baseline models for benchmarking.
-    \item Results and models are reproducible via GitHub repository.
+    \item Contribution 1 --- what you built or investigated.
+    \item Contribution 2 --- the data and methods used.
+    \item Contribution 3 --- the headline quantitative result.
+    \item Contribution 4 --- the comparison or baseline it is measured against.
+    \item Contribution 5 --- reproducibility / availability of code and artefacts.
 \end{itemize}
 
 %==================== Acknowledgements ====================
-\chapter*{Acknowledgements}
-\addcontentsline{toc}{chapter}{Acknowledgements}
 \input{acknowledgements}
 
 \vspace{2cm}
@@ -76,7 +120,7 @@
 \noindent Signature: \rule{5cm}{0.4pt} \hfill Date: \rule{5cm}{0.4pt}
 
 \vspace{1cm}
-\noindent \textbf{Total Number of Words:} [Insert word count here]
+\noindent \textbf{Total Number of Words:} \disswordcount
 
 \cleardoublepage
 
@@ -84,31 +128,28 @@
 \tableofcontents
 \listoftables
 \listoffigures
+
+% Rewrite these before uncommenting.
+% \input{glossary}
+% \input{abbrev}
+
 \cleardoublepage
 
 %==================== Chapters ====================
-\chapter{Introduction}
-\input{chapter1}
-
-\chapter{Literature Review}
-% \input{chapter2}
-
-\chapter{Research Approach}
-% \input{chapter3}
-
-\chapter{Data Analysis}
-% \input{chapter4}
-
-\chapter{Discussion}
-% \input{chapter5}
-
-\chapter{Conclusion}
-% \input{chapter6}
+% Chapter headings live in the chapter files, not here.
+\input{chapter1}      % Introduction
+% \input{chapter2}    % Literature Review
+% \input{chapter3}    % Research Approach
+% \input{chapter4}    % Data Analysis
+% \input{chapter5}    % Discussion
+% \input{chapter6}    % Conclusion
 
 %==================== References ====================
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{References}
 \bibliographystyle{plainnat}
 \bibliography{references}
-\addcontentsline{toc}{chapter}{References}
 
 %==================== Appendices ====================
 \appendix

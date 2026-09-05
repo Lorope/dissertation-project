@@ -1,28 +1,20 @@
-# (c) 2010: Johann A. Briffa <j.briffa@ieee.org>
-# $Id: Makefile 1791 2010-09-28 17:00:10Z jabriffa $
+# Output goes to out_dir/
 
-TARGETS := finalreport.pdf
-DEPENDS := $(wildcard *.tex) $(wildcard *.cls) $(wildcard *.bib)
+TARGET  := main_updated
+OUTDIR  := out_dir
+LATEXMK := latexmk -pdf -outdir=$(OUTDIR) -interaction=nonstopmode -halt-on-error
 
-PDFLATEX=pdflatex
+.PHONY: all watch clean archive
 
-.force:
+all:
+	$(LATEXMK) $(TARGET).tex
 
-all: $(TARGETS)
-
-archive: $(TARGETS)
-	rm -f archive.zip
-	zip -r archive.zip Figures/ Makefile *.cls *.tex *.bib $(TARGETS) -x "*.svn*"
-
-%.bbl: %.aux
-	bibtex $*
-
-%.aux: %.tex $(DEPENDS)
-	$(PDFLATEX) $*.tex
-
-%.pdf: %.aux %.bbl
-	$(PDFLATEX) $*.tex
-	$(PDFLATEX) $*.tex
+watch:
+	$(LATEXMK) -pvc $(TARGET).tex
 
 clean:
-	-/bin/rm -f $(TARGETS) *.aux *.log *.bbl *.blg *.out *.toc *.lof *.lot
+	$(LATEXMK) -C -outdir=$(OUTDIR) $(TARGET).tex
+
+archive: all
+	rm -f archive.zip
+	zip -r archive.zip Figures/ Makefile *.tex *.bib $(OUTDIR)/$(TARGET).pdf

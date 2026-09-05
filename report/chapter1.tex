@@ -41,11 +41,11 @@ documentation for further details.
 
 \begin{figure}[tp]
    \begin{center}
-      \subfigure[Diagrammatic representation]{
-         \includegraphics{Figures/cluster}
+      \subcaptionbox{Diagrammatic representation}{
+         \includegraphics[width=0.45\textwidth]{Figures/cluster}
          }
-      \subfigure[Photo of the Tempest cluster]{
-         \includegraphics{Figures/tempest}
+      \subcaptionbox{Photo of the Tempest cluster}{
+         \includegraphics[width=0.45\textwidth]{Figures/tempest}
          }
    \end{center}
    \caption{An example figure, with two parts}
@@ -98,10 +98,10 @@ where the equation is too long to fit in a single line:
 \begin{equation}
 \prob{\vec{r}_{0,n\iota+x_2}, \varsigma_{n\iota}=x_2}
 = \sum_{x_1,d_{\iota-1}} \left[
-\begin{split}
+\begin{aligned}
    & \prob{\vec{r}_{0,n(\iota-1)+x_1}, \varsigma_{n(\iota-1)}=x_1} \\
    & \times \prob{ \vec{r}_{n(\iota-1)+x_1,n\iota+x_2}, \vec{t}_{\iota-1} }
-\end{split} \right]
+\end{aligned} \right]
 \end{equation}
 
 \subsection{Adding code fragments}
@@ -110,7 +110,7 @@ as shown in the example below.
 Remember to set the line spacing as shown, or you'll end up with double-spaced
 code listings.
 
-\singlespaced
+\begin{singlespace}
 \begin{verbatim}
 typedef int v4si __attribute__ ((vector_size (16)));
 
@@ -127,7 +127,7 @@ void ArrayAdd(int *c, const int *a, const int *b, int n)
       c[i] = a[i] + b[i];
    }
 \end{verbatim}
-\doublespaced
+\end{singlespace}
 
 \subsection{Adding references}
 One of the more convenient facilities provided by \LaTeX{} is the handling of
