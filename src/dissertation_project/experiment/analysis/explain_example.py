@@ -181,6 +181,36 @@ def ilp_report(
     return lines
 
 
+def _write_panels(
+    meta: pd.Series,
+    panels: tuple[str, ...],
+    out_dir: Path,
+    stem: str,
+    header: list[str],
+) -> None:
+    """Draw the image panels for one dataset row and write the report beside them."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    suffix = _panel_suffix(panels)
+    figure_path = out_dir / f"{stem}_{suffix}.png"
+    raw = read_dicom(RAW_IMG_ROOT / str(meta["image_file_path"]))
+    processed = read_dicom(PROCESSED_IMG_ROOT / str(meta["image_file_path"]))
+    mask = read_dicom(RAW_IMG_ROOT / str(meta["ROI_mask_file_path"]))
+    save_case_figure(raw, processed, mask, meta, figure_path, panels=panels)
+
+    report = [
+        *header,
+        "",
+        *(f"{col:<20}{meta[col]}" for col in METADATA_COLS),
+        "",
+        f"Figure written to {figure_path}",
+    ]
+    text = "\n".join(report)
+    print(text)
+    report_path = out_dir / f"{stem}_{suffix}.txt"
+    report_path.write_text(text + "\n")
+    print(f"Report written to {report_path}")
+
+
 def _zeroed_row_ids() -> list[int]:
     """Dataset row ids where preprocessing fully zeroed the lesion ROI."""
     if not ROI_RETENTION_AUDIT_PATH.is_file():
@@ -217,28 +247,25 @@ def explain_zeroed_example(
     csv = pd.read_csv(CBIS_DDSM_R_CSV_PATH, index_col="Unnamed: 0")
     meta: pd.Series = csv.loc[label]  # type: ignore[assignment]
 
-    out_dir.mkdir(parents=True, exist_ok=True)
-    suffix = _panel_suffix(panels)
-    figure_path = out_dir / f"zeroed_{label}_{suffix}.png"
-    raw = read_dicom(RAW_IMG_ROOT / str(meta["image_file_path"]))
-    processed = read_dicom(PROCESSED_IMG_ROOT / str(meta["image_file_path"]))
-    mask = read_dicom(RAW_IMG_ROOT / str(meta["ROI_mask_file_path"]))
-    save_case_figure(raw, processed, mask, meta, figure_path, panels=panels)
+    _write_panels(
+        meta,
+        panels,
+        out_dir,
+        f"zeroed_{label}",
+        [
+            f"Zeroed-ROI example {position} of {len(row_ids)} (dataset row {label})",
+            "The lesion ROI was fully erased by preprocessing; row excluded from"
+            " training/eval.",
+        ],
+    )
 
-    report = [
-        f"Zeroed-ROI example {position} of {len(row_ids)} (dataset row {label})",
-        "The lesion ROI was fully erased by preprocessing; row excluded from"
-        " training/eval.",
-        "",
-        *(f"{col:<20}{meta[col]}" for col in METADATA_COLS),
-        "",
-        f"Figure written to {figure_path}",
-    ]
-    text = "\n".join(report)
-    print(text)
-    report_path = out_dir / f"zeroed_{label}_{suffix}.txt"
-    report_path.write_text(text + "\n")
-    print(f"Report written to {report_path}")
+
+def explain_row(row_id: int, panels: tuple[str, ...], out_dir: Path) -> None:
+    csv = pd.read_csv(CBIS_DDSM_R_CSV_PATH, index_col="Unnamed: 0")
+    if row_id not in csv.index:
+        raise SystemExit(f"no row {row_id} in {CBIS_DDSM_R_CSV_PATH}")
+    meta: pd.Series = csv.loc[row_id]  # type: ignore[assignment]
+    _write_panels(meta, panels, out_dir, f"row_{row_id}", [f"Dataset row {row_id}"])
 
 
 def explain_example(
@@ -341,7 +368,8 @@ def main() -> None:
         default=list(PANEL_CHOICES),
         help="Which image panels to draw (default: all four).",
     )
-    parser.add_argument(
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument(
         "--zeroed",
         action="store_true",
         help=(
@@ -349,9 +377,20 @@ def main() -> None:
             "(excluded from training/eval; no model predictions are shown)."
         ),
     )
+    selection.add_argument(
+        "--row",
+        type=int,
+        help=(
+            "Render one dataset row by its CSV row id instead of by holdout "
+            "position. Reaches rows excluded from the split; panels only, no "
+            "model predictions."
+        ),
+    )
     args = parser.parse_args()
     panels = tuple(args.panels)
-    if args.zeroed:
+    if args.row is not None:
+        explain_row(args.row, panels, SAVED_EXAMPLES_PATH)
+    elif args.zeroed:
         explain_zeroed_example(args.position, panels, SAVED_EXAMPLES_PATH)
     else:
         explain_example(
