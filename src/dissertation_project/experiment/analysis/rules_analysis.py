@@ -1,13 +1,22 @@
-"""Do analysis of rules for aleph and pygol."""
+"""
+Do analysis of rules for aleph and pygol.
+
+Two options: the per-rule coverage figure for one fitted model, and `--table`,
+the theory size and complexity table across both ILP models.
+"""
 
 import re
 from argparse import ArgumentParser
 from pathlib import Path
+from typing import Any, cast
 
 import joblib
 import matplotlib.pyplot as plt
 import pandas as pd
+from sklearn.model_selection import GridSearchCV
+from sklearn.pipeline import Pipeline
 
+from dissertation_project.experiment.analysis.results import FEATURE_SETS, write_table
 from dissertation_project.experiment.constants import (
     SAVED_MODELS_PATH,
     SAVED_RESULTS_PATH,
@@ -27,6 +36,18 @@ IEEE_WIDTH = 7.16
 FONT_SIZE = 9
 # Gap between the top of the axes and the legend, in inches.
 LEGEND_GAP = 0.06
+DISPLAY_NAMES = {
+    "catboost": "CatBoost",
+    "random_forest": "Random forest",
+    "svc": "SVM",
+    "rulefit": "RuleFit",
+    "aleph": "Aleph",
+    "pygol": "PyGol",
+}
+
+# Models whose theory the complexity table describes
+RULE_MODELS = ("aleph", "pygol")
+
 # Rules plotted by default. PyGol induces theories far too large to draw whole.
 DEFAULT_TOP_N = 7
 
@@ -159,10 +180,74 @@ def plot_rule_coverage(
     plt.close(fig)
 
 
+def ilp_theory(clf: Any, X: pd.DataFrame) -> tuple[pd.DataFrame, list[int]]:
+    """Clause hits and body-literal counts for Aleph or PyGol."""
+    literals = [
+        len(LITERAL.findall(clause.split(":-", 1)[-1])) for clause in clf.get_theory()
+    ]
+    return clf.rule_hits(X), literals
+
+
+def complexity_table(feature_set: str, split: str) -> pd.DataFrame:
+    """Theory size and complexity, one row per model in `RULE_MODELS`."""
+    data_dict = load_preprocessed_data()
+    X_eval = cast(pd.DataFrame, data_dict[f"X_{split}"])
+
+    rows = []
+    for model in RULE_MODELS:
+        path = SAVED_MODELS_PATH / f"fitted_{model}{FEATURE_SETS[feature_set]}.joblib"
+        if not path.is_file():
+            continue
+        gs: GridSearchCV = joblib.load(path)
+        pipe: Pipeline = gs.best_estimator_
+        clf = pipe[-1]
+        # Rules refer to the transformed features, so coverage is asked of those.
+        X = pipe[:-1].transform(X_eval)
+
+        print(f"scoring {model} ...")
+        hits, literals = ilp_theory(clf, X)
+        covered = hits.sum(axis=0)
+        rows.append(
+            {
+                "model": DISPLAY_NAMES[model],
+                "clauses": len(literals),
+                "mean_literals": pd.Series(literals).mean(),
+                "max_literals": pd.Series(literals).max(),
+                "mean_covered": covered.mean(),
+                "covered_share": float(hits.any(axis=1).mean()) if literals else 0.0,
+            }
+        )
+
+    if not rows:
+        raise FileNotFoundError(
+            f"No fitted rule-model artifacts for '{feature_set}' in "
+            f"{SAVED_MODELS_PATH}. Run the grid searches first."
+        )
+    return pd.DataFrame(rows).set_index("model")
+
+
 def main() -> None:
     parser = ArgumentParser()
     parser.add_argument(
-        "model_save_name", type=str, help="Model save name (without '.joblib' suffix)."
+        "model_save_name",
+        type=str,
+        nargs="?",
+        help="Model save name (without '.joblib' suffix). Not needed with --table.",
+    )
+    parser.add_argument(
+        "--table",
+        action="store_true",
+        default=False,
+        help=(
+            "Write the theory size and complexity table over both ILP "
+            "models, instead of one model's coverage figure."
+        ),
+    )
+    parser.add_argument(
+        "--features",
+        choices=tuple(FEATURE_SETS),
+        default="cli+rad",
+        help="With --table, the feature set whose fitted models are read.",
     )
     parser.add_argument(
         "--train",
@@ -181,6 +266,19 @@ def main() -> None:
         ),
     )
     args = parser.parse_args()
+    split = "train" if args.train else "test"
+
+    if args.table:
+        table = complexity_table(args.features, split)
+        print(f"\n== Theory complexity ({args.features}, {split}) ==")
+        print(table.round(3).to_string())
+        SAVED_RESULTS_PATH.mkdir(parents=True, exist_ok=True)
+        write_table(table, f"theory_complexity{FEATURE_SETS[args.features]}_{split}")
+        print(f"\nTable written to {SAVED_RESULTS_PATH}.")
+        return
+
+    if not args.model_save_name:
+        parser.error("give a model save name, or --table")
 
     gs = joblib.load(
         (SAVED_MODELS_PATH / str(args.model_save_name)).with_suffix(".joblib")
@@ -189,7 +287,6 @@ def main() -> None:
     clf = pipe[-1]
 
     data_dict = load_preprocessed_data()
-    split = "train" if args.train else "test"
     X, y = data_dict[f"X_{split}"], data_dict[f"y_{split}"]
 
     # The classifier sees the transformed frame, so coverage is asked of that

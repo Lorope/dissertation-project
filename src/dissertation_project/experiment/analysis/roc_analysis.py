@@ -22,6 +22,7 @@ from dissertation_project.experiment.analysis.results import (
     POSITIVE_LABEL,
 )
 from dissertation_project.experiment.analysis.rules_analysis import (
+    DISPLAY_NAMES,
     FONT_SIZE,
     IEEE_STYLE,
 )
@@ -37,15 +38,6 @@ IEEE_COLUMN_WIDTH = 3.5
 # Models with a continuous score (curve) vs hard labels only (single point)
 CURVE_MODELS = ("catboost", "random_forest", "svc", "rulefit")
 POINT_MODELS = ("aleph", "pygol")
-
-DISPLAY_NAMES = {
-    "catboost": "CatBoost",
-    "random_forest": "Random forest",
-    "svc": "SVM",
-    "rulefit": "RuleFit",
-    "aleph": "Aleph",
-    "pygol": "PyGol",
-}
 
 # Colour and line style vary together so the curves survive grayscale print.
 CURVE_STYLES: dict[str, tuple[str, str]] = {
