@@ -1,13 +1,15 @@
 """
-Cross-model results tables and the clinical/radiomics feature set
-reduction (ablation).
+Cross-model results tables, the clinical/radiomics feature set reduction
+(ablation) and the model-vs-model comparison.
 
 For every fitted GridSearchCV in `artifacts/models/` it reports:
 
 - holdout metrics
 - cross-validated scores of the selected hyperparameters
 - how much the clinical and radiomics feature blocks each contribute
-    (holdout delta with a patient-clustered bootstrap CI and McNemar's test).
+    (holdout delta with a patient-clustered bootstrap CI and McNemar's test)
+- every pair of models against each other on one feature set, with the same
+    paired statistics.
 """
 
 from typing import Any, cast
@@ -41,8 +43,11 @@ NEGATIVE_LABEL = "BENIGN"
 # Feature set label -> suffix of the artifact filename gridsearch.py saves.
 FEATURE_SETS = {"cli+rad": "_cli_rad", "cli": "_cli", "rad": "_rad"}
 
-# Metric on which contribution table is computed
+# Metric on which the contribution and model comparison tables are computed
 METRIC = "balanced_accuracy"
+
+# Feature set the pairwise model comparison is run on.
+COMPARISON_FEATURE_SET = "cli+rad"
 
 # Number of bootstrap samples
 N_BOOT = 2000
@@ -75,60 +80,115 @@ def compute_metrics(y_true: NDArray[Any], y_pred: NDArray[Any]) -> dict[str, flo
     }
 
 
-def bootstrap_ci(
-    y_true: NDArray[Any],
-    pred_full: NDArray[Any],
-    pred_remaining: NDArray[Any],
-    patients: NDArray[Any],
-    rng: np.random.Generator,
-) -> tuple[float, float]:
+def bootstrap_resamples(
+    patients: NDArray[Any], rng: np.random.Generator
+) -> list[NDArray[np.int64]]:
     """
-    95% percentile CI for metric(full) - metric(reduced) on the holdout.
+    Draw `N_BOOT` sets of holdout row indices for the bootstrap.
 
     Importantly, it resamples patients rather than rows, to keep lesions
     from the same patient together.
+
+    The same sets are reused for every comparison, so the intervals are all
+    drawn against a common set of resamples.
     """
     unique_patients = np.unique(patients)
     rows_of = {p: np.flatnonzero(patients == p) for p in unique_patients}
-    deltas = []
-    for _ in tqdm(range(N_BOOT), total=N_BOOT, desc="Bootstrapping samples:"):
-        sampled = rng.choice(unique_patients, size=len(unique_patients))
-        idx = np.concatenate([rows_of[p] for p in sampled])
-        deltas.append(
-            metric_score(y_true[idx], pred_full[idx])
-            - metric_score(y_true[idx], pred_remaining[idx])
+    return [
+        np.concatenate(
+            [rows_of[p] for p in rng.choice(unique_patients, size=len(unique_patients))]
         )
+        for _ in tqdm(range(N_BOOT), total=N_BOOT, desc="Drawing bootstrap samples:")
+    ]
+
+
+def bootstrap_ci(
+    y_true: NDArray[Any],
+    pred_a: NDArray[Any],
+    pred_b: NDArray[Any],
+    resamples: list[NDArray[np.int64]],
+) -> tuple[float, float]:
+    """
+    95% percentile CI for metric(a) - metric(b) on the holdout, over the
+    patient-clustered resamples from `bootstrap_resamples`.
+    """
+    deltas = [
+        metric_score(y_true[idx], pred_a[idx]) - metric_score(y_true[idx], pred_b[idx])
+        for idx in resamples
+    ]
     low, high = np.percentile(deltas, [2.5, 97.5])
     return float(low), float(high)
 
 
 def mcnemar(
-    y_true: NDArray[Any], pred_full: NDArray[Any], pred_remaining: NDArray[Any]
+    y_true: NDArray[Any], pred_a: NDArray[Any], pred_b: NDArray[Any]
 ) -> tuple[int, int, float]:
     """
-    Exact McNemar test. Calculates the probability the observed data
-    if we assume that the performances with both feature-sets are equal.
+    Exact McNemar test on two prediction vectors. Calculates the probability
+    of the observed data if we assume that the two perform equally.
 
     Returns:
         (
-            num rows only model with full feature-set gets right,
-            num rows only model with remaining feature-set gets right,
+            num rows only a gets right,
+            num rows only b gets right,
             two-sided p-value on those discordant pairs,
         )
     """
-    full_correct = pred_full == y_true
-    remaining_correct = pred_remaining == y_true
-    num_only_full_correct = int(np.sum(full_correct & ~remaining_correct))
-    num_only_remaining_correct = int(np.sum(~full_correct & remaining_correct))
-    num_discordant_rows = num_only_full_correct + num_only_remaining_correct
+    a_correct = pred_a == y_true
+    b_correct = pred_b == y_true
+    num_only_a_correct = int(np.sum(a_correct & ~b_correct))
+    num_only_b_correct = int(np.sum(~a_correct & b_correct))
+    num_discordant_rows = num_only_a_correct + num_only_b_correct
     if num_discordant_rows:
-        p = float(
-            binomtest(k=num_only_full_correct, n=num_discordant_rows, p=0.5).pvalue
-        )
+        p = float(binomtest(k=num_only_a_correct, n=num_discordant_rows, p=0.5).pvalue)
     else:
         # If there are no disagreements, there is no proof that they're different at all
         p = 1.0
-    return num_only_full_correct, num_only_remaining_correct, p
+    return num_only_a_correct, num_only_b_correct, p
+
+
+def pairwise_comparisons(
+    y_true: NDArray[Any],
+    predictions: dict[tuple[str, str], NDArray[Any]],
+    resamples: list[NDArray[np.int64]],
+    feature_set: str,
+) -> pd.DataFrame:
+    """
+    Every unordered pair of models against each other on one feature set.
+    """
+    available = [model for model in MODELS if (model, feature_set) in predictions]
+    rows = []
+    for position, model_a in enumerate(available):
+        for model_b in available[position + 1 :]:
+            pred_a = predictions[(model_a, feature_set)]
+            pred_b = predictions[(model_b, feature_set)]
+            score_a = metric_score(y_true, pred_a)
+            score_b = metric_score(y_true, pred_b)
+            ci_low, ci_high = bootstrap_ci(y_true, pred_a, pred_b, resamples)
+            num_only_a_correct, num_only_b_correct, p_value = mcnemar(
+                y_true, pred_a, pred_b
+            )
+            rows.append(
+                {
+                    "model_a": model_a,
+                    "model_b": model_b,
+                    "features": feature_set,
+                    f"{METRIC}_a": score_a,
+                    f"{METRIC}_b": score_b,
+                    "delta": score_a - score_b,
+                    "ci_low": ci_low,
+                    "ci_high": ci_high,
+                    "only_a_correct": num_only_a_correct,
+                    "only_b_correct": num_only_b_correct,
+                    "mcnemar_p": p_value,
+                }
+            )
+
+    comparisons = pd.DataFrame(rows)
+    # A single fitted model on this feature set leaves nothing to compare.
+    if comparisons.empty:
+        return comparisons
+    return comparisons.set_index(["model_a", "model_b"])
 
 
 def write_table(table: pd.DataFrame, stem: str) -> None:
@@ -247,6 +307,9 @@ def main() -> None:
     # feature-set of interest.
 
     rng = np.random.default_rng(SEED)
+    # Drawn once and shared by the contribution and comparison tables.
+    resamples = bootstrap_resamples(patients, rng)
+
     contribution_rows = []
     for model in MODELS:
         # Move on if there is no baseline (all features)
@@ -266,9 +329,7 @@ def main() -> None:
                 y_true, pred_remaining
             )
             # Get confidence intervals for the score difference by bootstrapping
-            ci_low, ci_high = bootstrap_ci(
-                y_true, pred_full, pred_remaining, patients, rng
-            )
+            ci_low, ci_high = bootstrap_ci(y_true, pred_full, pred_remaining, resamples)
             num_only_full_correct, num_only_remaining_correct, p_value = mcnemar(
                 y_true, pred_full, pred_remaining
             )
@@ -289,6 +350,11 @@ def main() -> None:
                 }
             )
 
+    # Create the model vs model comparison table
+    comparisons = pairwise_comparisons(
+        y_true, predictions, resamples, COMPARISON_FEATURE_SET
+    )
+
     holdout = pd.DataFrame(holdout_rows).set_index(["model", "features"])
     cv_scores = pd.DataFrame(cv_rows).set_index(["model", "features"])
     contributions = pd.DataFrame(contribution_rows).set_index(["model", "contribution"])
@@ -296,10 +362,14 @@ def main() -> None:
     show("Holdout (view level)", holdout)
     show("Cross-validation at the selected hyperparameters", cv_scores)
     show(f"Feature-block contributions ({METRIC})", contributions)
+    if not comparisons.empty:
+        show(f"Model vs model on {COMPARISON_FEATURE_SET} ({METRIC})", comparisons)
 
     write_table(holdout, "results_holdout")
     write_table(cv_scores, "results_cv")
     write_table(contributions, "contributions")
+    if not comparisons.empty:
+        write_table(comparisons, "model_comparison")
     pd.DataFrame(param_rows).set_index(["model", "features"]).to_csv(
         SAVED_RESULTS_PATH / "best_params.csv"
     )
