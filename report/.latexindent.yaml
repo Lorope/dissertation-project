@@ -1,0 +1,36 @@
+# latexindent settings for the dissertation.
+#
+# Goal: keep prose paragraphs wrapped to a readable width so they are
+# editable in an editor and produce line-level git diffs, without
+# reflowing anything where line breaks are meaningful.
+
+# Wrap prose. LaTeX ignores single newlines, so this changes only the source.
+modifyLineBreaks:
+  textWrapOptions:
+    columns: 90
+    multipleSpacesToSingle: 1
+    # A blank line still separates paragraphs; never join across one.
+    blocksFollow:
+      par: 1
+      blankLine: 1
+
+# Leave these alone entirely -- line breaks inside them are content.
+verbatimEnvironments:
+  verbatim: 1
+  Verbatim: 1
+  lstlisting: 1
+  minted: 1
+
+# Tables: row structure is meaningful, so do not re-wrap their bodies.
+noIndentBlock:
+  tabular: 1
+
+# Do not touch alignment inside tabular-like environments.
+lookForAlignDelims:
+  tabular: 0
+  tabularx: 0
+  longtable: 0
+  array: 0
+
+# Preserve the existing two-space indentation style used in the chapter files.
+defaultIndent: "   "

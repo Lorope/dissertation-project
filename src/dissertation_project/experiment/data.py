@@ -124,7 +124,9 @@ def load_and_preprocess_data(exclude_lesion_types: str = "calc") -> pd.DataFrame
         )
     ]
 
-    logger.info(f"{data.shape[0]} lesion-views, {len(radiomics_cols)} radiomics features")
+    logger.info(
+        f"{data.shape[0]} lesion-views, {len(radiomics_cols)} radiomics features"
+    )
 
     with open(SAVED_DATA_PATH / "radiomics_cols.pkl", "wb") as f:
         pickle.dump(radiomics_cols, f)
@@ -150,7 +152,6 @@ def split_data(data: pd.DataFrame) -> dict[str, pd.DataFrame | pd.Series | np.nd
     y: pd.Series = data["pathology"]
     groups = data["patient_id"]
 
-    
     # CBIS-DDSM partitioned each lesion type separately, so a patient never
     # spans both sides within one type
     train_idx = np.flatnonzero(membership.to_numpy() == "train")

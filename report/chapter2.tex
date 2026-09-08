@@ -1,0 +1,380 @@
+% !TEX root = main_updated.tex
+\chapter{Literature Review}
+
+Screening mammography reduces breast cancer mortality, but much of what it flags turns
+out on assessment to be benign \citep{laubysecretan2015,marmot2013}, so deciding which
+flagged lesions are malignant is a routine and consequential step in the screening
+pathway. The systems that perform that decision best are convolutional networks over raw
+pixels \citep{mckinney2020,rodriguezruiz2019}, which cannot state their reasoning in
+clinical terms, so a reader given a region and a score has nothing to check it against.
+
+This chapter reviews the work on explaining what a model's prediction rests on, and
+introduces the concept of inductive logic programming for solving this issue.
+Section~\ref{sec:breast-cancer} covers the clinical background and the descriptive
+lexicon radiologists work with. Section~\ref{sec:ml-in-mammos} deals with existing work
+in machine learning for mammograms and with the datasets it is built on, and
+Section~\ref{sec:radiomics} introduces the concept of radiomics. Section~\ref{sec:ilp}
+covers inductive logic programming, and introduces the two ILP systems used in this work.
+Section~\ref{sec:baselines} introduces the baseline models to compare ILP to.
+Section~\ref{sec:gaps} states the gap in the research and
+Section~\ref{sec:chapter-two-summary} is the chapter summary.
+
+\section{Breast Cancer and Screening}
+\label{sec:breast-cancer}
+
+\subsection{Screening and the problem of missed cancers}
+
+Female breast cancer is the most commonly diagnosed cancer in women worldwide and the
+leading cause of cancer death in women in most countries. GLOBOCAN put the 2022 figures
+at roughly 2.3 million new cases and 670,000 deaths \citep{bray2024}. The IARC Handbook
+working group judged the evidence for a mortality reduction sufficient in women aged 50
+to 69 who are invited to screening \citep{laubysecretan2015}. The UK Independent Review
+put the relative reduction among invited women at around twenty per cent
+\citep{marmot2013}.
+
+Screening has to detect cancers when they are present without recalling lesions that are
+in fact benign, and the second failure causes anxiety for patients, and increases cost
+and inefficiency \citep{marmot2013}.
+
+\subsection{The Breast Imaging-Reporting and Data System}
+
+The Breast Imaging Reporting and Data System (BI-RADS) standardises the vocabulary, the
+assessment categories and the reporting structure used across breast imaging
+\citep{dorsi2013}. There are two main types of lesions in breast cancer: masses and
+calcifications. Under BI-RADS, a mass is described by its shape and its margin. Shape is
+round, oval or irregular. Margin is circumscribed, obscured, microlobulated, indistinct
+or spiculated. Calcifications are described by morphology and by distribution. The
+suspicious morphologies are amorphous, coarse heterogeneous, fine pleomorphic, and fine
+linear or fine-linear branching, and the rest are treated as typically benign.
+Distribution is diffuse, regional, grouped, linear or segmental \citep{dorsi2013}. Some
+of these descriptors predict cancer far better than others. \citet{liberman1998} found
+the highest positive predictive values in spiculated margins (81\%) and irregular shape
+(73\%), and, among calcifications, in linear morphology (81\%) and segmental or linear
+distribution (74\% and 68\%). Breast density does two things at once: dense tissue hides
+lesions and lowers sensitivity, and it is also a risk factor by itself \citep{boyd2007}.
+
+BI-RADS also involves the reader assigning an assessment category from 0 to 6 in order of
+increasing suspicion of malignancy \citep{dorsi2013}. This is just a reader opinion, as
+opposed to a confirmation of the malignancy of a lesion. The latter can only be
+discovered through biopsy, and can be used as a ground truth for training a classifier.
+
+\section{Machine learning in mammography}
+\label{sec:ml-in-mammos}
+Automated assistance in mammography dates back several decades. Commercial computer-aided
+detection
+(CAD), which marks candidate abnormalities for the reader to check, was cleared from 1998
+and taken up widely, though large observational evaluations subsequently found no gain in
+accuracy from its use, and in one case a loss of specificity \citep{fenton2007,lehman2015}.
+Systems of this kind are still in routine use, and what reaches the reader has not
+changed: a marked region and a score, with no explanation of the reasoning behind the
+score.
+
+Convolutional networks now match or beat single readers in retrospective evaluation
+\citep{mckinney2020,rodriguezruiz2019}. The MASAI trial reported prospectively that
+AI-supported reading detected cancer at a rate no lower than double reading, with the
+same false-positive rate, and cut the screen-reading workload by 44\% \citep{lang2023}.
+These are all black-box models. The prediction comes out of millions of learned weights
+over raw pixels, and nothing inside the network corresponds to a descriptor a radiologist
+would use, so there is no way to say in clinical terms what the model responded to. That
+opacity is an obstacle to use in its own right. In a scoping review of AI implementation
+in breast imaging, model transparency was raised in 51 of 107 papers, and the authors
+describe the black-box nature of modern algorithms as a major barrier to clinical
+implementation, in part because it erodes the trust of clinicians and patients
+\citep{lokaj2024}.
+
+\subsection{Public datasets}
+\label{sec:public-datasets}
+
+What can be attempted on this task is limited by the data that is publicly available.
+\citet{logan2023} review the eight mammography datasets in general research use and score
+them against the FAIR principles of findability, accessibility, interoperability and
+reusability. Three of the eight hold digitised film and five hold digital acquisitions,
+and they differ by two orders of magnitude in size, from 322 images in MIAS to more than
+100,000 in OPTIMAM. They also differ in file format, in labelling scheme, and in whether
+a lesion is outlined at all. The review finds that none of them scores well on every
+dimension, and that each is built around a particular use case, so combining them is not
+straightforward.
+
+A radiomics study needs three things from a dataset at once: an outline of each lesion to
+compute features inside, a label established by pathology rather than by a reader's
+impression, and enough lesions to fit and test a model on. Few of the eight supply all
+three of these. CMMD is digital and biopsy-confirmed but carries no lesion segmentations
+\citep{cai2023,logan2023}, so every region would have to be drawn before a single feature
+could be extracted. INbreast has expert contours and digital images but holds 410 of them
+\citep{moreira2012}. OPTIMAM has the size, the digital acquisition and linked clinical
+data, but is released under a commercial licence and an application procedure
+\citep{hallingbrown2021,logan2023}.
+
+CBIS-DDSM is used in this work because it supplies all three without an access barrier.
+It ships DICOM images with a polygonal mask per lesion, a pathology label, and the
+BI-RADS descriptors the reading radiologist recorded \citep{lee2017}. The descriptors
+matter here beyond their predictive value, because a rule learner given them can state
+its rules in the vocabulary a radiology report is written in. The cost is image quality,
+since CBIS-DDSM is scanned film from several institutions, its masks are inherited from
+DDSM for calcifications and redrawn only for masses, and annotation inaccuracies in this
+family of datasets are long-standing \citep{logan2023,lee2017}. Section~\ref{sec:dataset}
+describes the dataset in detail and Section~\ref{sec:roi-exclusions} deals with the
+consequences of the mask quality for feature extraction.
+
+\section{Radiomics}
+\label{sec:radiomics}
+
+Radiomics presents a potential way to extract meaningful values from medical images that
+can be used as features for classification.
+
+Radiomics extracts large numbers of quantitative descriptors from medical images and
+turns them into tabular data \citep{lambin2012,gillies2016}. The founding argument is
+that images carry phenotypic information about tissue that a reader cannot reliably see
+\citep{gillies2016,aerts2014}. Because its features are named and defined by published
+formulae, and because many of them have a plausible reading in terms of tissue
+properties, it has since been put forward as a more transparent basis for diagnosis than
+learning directly from pixels \citep{rizzo2018,wang2025}. A radiomics analysis follows a
+standard sequence of steps: acquiring the image, segmenting the region of interest (ROI),
+preprocessing images, then extracting the features, selecting among them, and fitting and
+validating a model \citep{rizzo2018}.
+
+Standard implementations group the features into families, each summarising a different
+property of the region \citep{griethuysen2017,zwanenburg2020}.
+Table~\ref{tab:radiomics-families} lists the seven families extracted in this work and
+what each one measures.
+
+\begin{center}
+   \begin{minipage}{\linewidth}
+      \centering
+      \footnotesize
+      \begin{tabular}{l p{0.68\linewidth}}
+         \textbf{Family} & \textbf{What it measures} \\
+         \hline
+         Shape       & Geometry of the region: size, perimeter, elongation, sphericity. \\
+         First order & Distribution of pixel intensities, ignoring spatial arrangement. \\
+         GLCM        & Grey level co-occurrence: intensity pairs at a fixed offset. \\
+         GLRLM       & Grey level run length: runs of consecutive pixels sharing an intensity. \\
+         GLSZM       & Grey level size zone: connected zones of pixels sharing an intensity. \\
+         GLDM        & Grey level dependence: connected pixels dependent on a centre pixel. \\
+         NGTDM       & Neighbouring grey tone difference: a pixel's intensity against its neighbours' average. \\
+      \end{tabular}
+      \captionof{table}[The seven radiomics feature families extracted in this
+         work.]{The seven radiomics feature families extracted in this work, as
+         defined by the IBSI reference standard \citep{zwanenburg2020} and implemented
+         by PyRadiomics \citep{griethuysen2017}.}
+      \label{tab:radiomics-families}
+   \end{minipage}
+\end{center}
+
+Radiomics feature values shift with acquisition parameters, reconstruction, resampling
+and grey-level discretisation, which is a direct threat to generalisation across scanners
+and sites \citep{rizzo2018}. To mitigate this, the Image Biomarker Standardisation
+Initiative (IBSI) fixed consensus definitions and reference values for a large feature
+set and for the preprocessing around it \citep{zwanenburg2020}, and PyRadiomics
+implements those definitions \citep{griethuysen2017}.
+
+One limitation of radiomics is that, while a feature can be perfectly transparent in
+definition, it can still mean nothing to a clinician \citep{rizzo2018}. This must be kept
+in mind when making claims on the explainability of a radiomics-based prediction model.
+
+Another limitation is the large number of radiomics features, which can number in the
+hundreds. This can be problematic and lead to overfitting for small datasets.
+\citet{parmar2015} found that the choice of feature selection method and of classifier
+both measurably affected the performance of predictive models. Therefore, reducing the
+feature set size is recommended as a standard practice \citep{santinha2025}. This is
+usually done using principal component analysis, or clustering \citep{rizzo2018}. Both of
+these techniques reduce the iterpretability of features, thus defeating the purpose of
+using radiomics data instead of raw pixel values. Therefore, the method chosen here is
+feature selection, which uses a redundancy analysis to discard certain columns, and
+retain surviving ones untouched \citep{rizzo2018}.
+
+\section{Inductive Logic Programming}
+\label{sec:ilp}
+
+\subsection{Introduction}
+
+Inductive logic programming learns logic programs from examples and background knowledge.
+Given background knowledge B, positive examples E$^{+}$ and negative examples E$^{-}$,
+all expressed as logic programs, the task is to induce a hypothesis H such that B
+$\wedge$ H $\models$ E$^{+}$ and B $\wedge$ H $\not\models$ E$^{-}$
+\citep{muggleton1991,muggleton1994}. Because H is itself a program, the learned model is
+a set of first-order clauses that can be read and edited directly rather than a parameter
+vector, background knowledge is supplied declaratively and reused across tasks, and the
+resulting inductive bias supports learning from few examples \citep{cropper2022}. The
+applications are correspondingly oriented towards discovery: structure--activity
+relationships in drug design \citep{king1996}, mutagenicity prediction
+\citep{srinivasan1996} and automated hypothesis generation \citep{king2004}.
+
+Both systems used in this work build clauses by inverse entailment \citep{muggleton1995}.
+A hypothesis has to explain the example, B $\wedge$ H $\models$ E. Rearranging this gives
+B $\wedge$ $\neg$E $\models$ $\neg$H, which says that anything H can contain must already
+follow from the background knowledge and the example. Collecting everything that follows
+gives $\bot$, the most specific clause covering that example. Any useful hypothesis is a
+more general version of $\bot$, so the learner only has to choose which of its literals
+to keep, $\square$ $\preceq$ H $\preceq$ $\bot$, instead of searching all possible
+clauses.
+
+Mode declarations cut the search down further. modeh and modeb say which predicates may
+appear in the head and the body, with their argument types and input/output modes, and
+other settings cap clause length and variable depth. Together these limits are the
+language bias. Progol implements mode-directed inverse entailment (MDIE) with an A*
+search over this space \citep{muggleton1995}.
+
+\subsection{Aleph}
+
+Aleph is the successor to Progol and the standard MDIE implementation in Prolog
+\citep{srinivasan2001}. It uses a covering loop: take an uncovered positive example,
+build its bottom clause, search for the best generalisation under an evaluation function,
+add that clause, remove the examples it covers, and repeat. \citet{cropper2022} describe
+the Progol approach that Aleph inherits as combining bottom-up and top-down search, and
+note that because clauses are learned one at a time rather than together, Aleph offers no
+guarantee of optimality with respect to the size or coverage of the final theory. Aleph
+is used here because it is the most widely used MDIE system, so results can be compared
+with earlier work.
+
+\subsection{PyGol and meta inverse entailment}
+
+PyGol implements meta inverse entailment (MIE), which its authors describe as ``similar
+to Mode-Directed Inverse Entailment (MDIE) but does not require user-defined mode
+declarations'' \citep{varghese2024}. Instead of a hand-written language bias, a
+meta-theory is derived from the data. There are two reasons for this. Writing mode
+declarations needs both domain and ILP expertise, and MDIE search can be slow.
+\citet{varghese2024} describe MDIE systems such as Progol and Aleph as not data
+efficient, ``since their execution time with large datasets was too long'', and report
+MIE matching them on accuracy at a fraction of the runtime on their abduction task. PyGol
+runs under SWI-Prolog with a Python interface and can build first-order background
+knowledge from tabular data, turning numerical attributes into categorical predicates as
+it does so \citep{varghese2023plant}.
+
+\subsection{ILP from image-derived features}
+\label{sec:ilp-from-images}
+
+The closest published work uses retinal fundus photographs. \citet{varghese2023neuro}
+classify Alzheimer's disease, Parkinson's disease and vascular dementia from UK Biobank
+images with two to ten positive training examples per disease. Continuous vascular
+measurements such as arteriolar and venular calibre are discretised into predicates by
+histogram binning with one hundred equal-width bins. PyGol and TopLog were the strongest
+systems, ahead of Aleph, Metagol and nine scikit-learn baselines from decision trees to a
+multilayer perceptron, and the learned clauses test which bin a measurement falls into.
+The setting is close to this study: a medical imaging task reduced to continuous
+per-lesion measurements, discretised, then learned with PyGol against similar baselines.
+
+A second application matches at the feature level. Thirteen Haralick texture descriptors,
+from the same family as the grey-level co-occurrence features in radiomics, were cut into
+three ranges, low, medium and high, and turned into predicates to learn nine plant
+diseases from as few as six images per class \citep{varghese2023plant}. In both cases the
+reported strength of ILP is data efficiency and legibility rather than accuracy at scale.
+
+\subsection{Continuous features and discretisation}
+
+ILP hypothesis languages are symbolic, and classical systems handle continuous attributes
+poorly \citep{cyrus2026}. Radiomic features are continuous and measured on very different
+scales, so how they are encoded decides what a clause is able to say. Some systems handle
+numbers inside the learner, by computing constraints during search
+\citep{srinivasan1999}, by synthesising numerical values \citep{hocquette2023}, or by
+learning feature ranges \citep{cyrus2026}, but applied work usually discretises first.
+
+Unsupervised methods such as equal-width and equal-frequency binning ignore the class
+label, so they cannot leak it but are also blind to the target. Supervised methods use
+the label to place cut points, the standard being the recursive MDL partitioning of
+\citet{fayyad1993}, surveyed by \citet{dougherty1995}. Optimal binning frames the same
+problem as a mathematical program with monotonicity and minimum bin size constraints
+\citep{Navas-Palencia2020OptBinning}.
+
+\subsection{Interpretability}
+\label{sec:ilp-interpretability}
+
+Interpretability in ILP is structural. The theory is the model, so there is no separate
+explanation that could be wrong about it. Each clause can be read on its own, with its
+coverage over positive and negative examples, and a clause can be rejected on clinical
+grounds without retraining.
+
+Because a clause is a short list of conditions, it can be read directly: it names which
+measurements the model used, and which value of each one pointed towards malignancy. A
+clinician can therefore compare the theory against what is already known about malignant
+lesions, and learn something whether the two agree or not.
+
+\citet{chaghazardi2023} give an example of this for traffic signs. Shape, colour and the
+words on a sign are extracted from the image as predicates, and the rule Aleph learns for a
+stop sign has one condition, that the sign carries a word closely matching stop.
+
+\section{Baseline comparison models}
+\label{sec:baselines}
+
+A set of baseline models were selected for comparison to the ILP models. These were
+chosen to span the spectrum of interpretability, with support vector machine, random
+forest, and CatBoost on one end, and RuleFit \citep{friedman2008} as the intermediary
+before the ILP systems.
+
+Support vector classification finds the boundary that separates the two classes with the
+widest margin, allowing some points to fall on the wrong side, and kernels let that
+boundary be non-linear \citep{cortes1995}. Random forests average a large number of
+decision trees, each grown on a bootstrap sample and choosing from a random subset of
+features at each split \citep{breiman2001}. Comparisons of model-building approaches over
+radiomics features have repeatedly placed the random forest at or near the top
+\citep{parmar2015,zhang2017}. Gradient boosting instead builds its ensemble one tree at a
+time, each fitted to the errors left by the trees before it \citep{friedman2001}.
+CatBoost is a variant that changes the order in which those errors are estimated to
+remove a source of bias, and handles categorical inputs directly
+\citep{prokhorenkova2018}.
+
+RuleFit fits a tree ensemble and turns each decision path into a rule. Each rule becomes
+a binary feature alongside the original variables, and a sparse linear model is fitted
+over that set by L1-regularised regression \citep{friedman2008}. The output is a list of
+readable conditions, each with a signed coefficient, added together.
+
+RuleFit is the most useful comparator in this study. Like ILP it produces conjunctive
+rules over the same features, but it reaches them a different way. It reads rules off a
+model that has already been fitted and weights them additively, whereas ILP searches a
+space set in advance by a declared language bias and builds clauses logically from
+background knowledge. Comparing the two separates the value of the logical,
+knowledge-driven route from the value of rule-shaped output on its own.
+
+\section{Gaps in the research}
+\label{sec:gaps}
+Current systems match or exceed reader performance
+\citep{rodriguezruiz2019,mckinney2020,lang2023}, yet opacity is reported as a barrier to
+adoption \citep{lokaj2024} and the evidence base has been judged too weak for standalone
+use \citep{freeman2021}. Accuracy alone has not been enough to put a system into practice, so there is room for
+models whose reasoning can be read directly.
+
+Radiomics has already been applied to the dataset used here, which gives this work a
+reference point. \citet{stefano2025} compared a radiomics pipeline against a
+convolutional network on CBIS-DDSM, with a further evaluation from the same group
+\citep{lauciello2026}. Their radiomics arm took image features alone, selected them by
+point-biserial correlation and classified them with linear discriminant analysis, and on
+masses it reached a test AUC of 67\% against 82\% for their EfficientNet. Neither arm
+used the BI-RADS descriptors that CBIS-DDSM records alongside the images, and neither
+produces anything a reader can inspect, since one is a discriminant function over
+selected features and the other a set of weights. Their figures are the closest published
+comparison for the results of Chapter~4, and are returned to in
+Section~\ref{sec:comparable-performance}.
+
+ILP is one such model family, and it has hardly been tried in this setting. It has a long
+record in scientific discovery and, more recently, in classification from image-derived
+features in other medical domains \citep{king1996,varghese2023neuro}, and recent systems
+have reduced the expertise and the runtime it used to require \citep{varghese2024}. To
+the knowledge of the author, there have not been any implementations of ILP to malignancy
+classification from mammographic radiomic features.
+
+The goal that follows is not to beat the published figures on this dataset but to find
+out what a readable model costs. If a set of induced clauses over radiomic and BI-RADS
+features classifies these lesions as accurately as an opaque model trained on the same
+rows and tuned by the same procedure, then transparency costs nothing on this task, and
+if it does not, the shortfall is the price of being able to read the model. Chapter~3
+puts that question as a hypothesis of parity with an equivalence margin fixed in advance
+(Section~\ref{sec:hypotheses}) rather than as a comparison of point scores, and what the
+theories are worth to someone reading them is evaluated separately in
+Section~\ref{sec:critical-evaluation}.
+
+\section{Summary}
+\label{sec:chapter-two-summary}
+
+Screening saves lives but still misses cancers and over-recalls benign lesions, so
+distinguishing the two remains the core task. The best-performing models work directly
+from pixels and cannot explain their predictions in clinical terms, which is a reported
+barrier to adoption. Radiomics offers named, standardised measurements instead, and
+inductive logic programming can learn rules over those measurements that a clinician can
+read and check. CBIS-DDSM is used here because it is the public dataset that pairs
+pathology labels with lesion outlines and BI-RADS descriptors without an access barrier,
+and the only published radiomics results on it reach a test AUC of 67\% on masses. ILP
+has worked on image-derived features in other medical domains, but not on mammographic
+radiomic features, and that is the gap this work addresses.
+
+Chapter 3 sets out the methodology: the dataset and its preparation, the encoding each
+model receives, and the protocol under which the six are compared.

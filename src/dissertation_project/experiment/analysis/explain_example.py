@@ -59,7 +59,6 @@ def save_case_figure(
     raw: np.ndarray,
     processed: np.ndarray,
     mask: np.ndarray,
-    meta: pd.Series,
     save_path: Path,
     panels: tuple[str, ...] = PANEL_CHOICES,
 ) -> None:
@@ -98,10 +97,6 @@ def save_case_figure(
                 points = np.vstack([points, points[:1]])
                 ax.plot(points[:, 0], points[:, 1], color="red", linewidth=1.2)
 
-    fig.suptitle(
-        f"{meta['patient_id']} {meta['breast_laterality']} {meta['image_view']} "
-        f"(abnormality {meta['abnormality_id']}) — {meta['pathology']}"
-    )
     fig.tight_layout()
     fig.savefig(save_path, dpi=150, bbox_inches="tight")
     plt.close(fig)
@@ -195,7 +190,7 @@ def _write_panels(
     raw = read_dicom(RAW_IMG_ROOT / str(meta["image_file_path"]))
     processed = read_dicom(PROCESSED_IMG_ROOT / str(meta["image_file_path"]))
     mask = read_dicom(RAW_IMG_ROOT / str(meta["ROI_mask_file_path"]))
-    save_case_figure(raw, processed, mask, meta, figure_path, panels=panels)
+    save_case_figure(raw, processed, mask, figure_path, panels=panels)
 
     report = [
         *header,
@@ -296,7 +291,7 @@ def explain_example(
     raw = read_dicom(RAW_IMG_ROOT / str(meta["image_file_path"]))
     processed = read_dicom(PROCESSED_IMG_ROOT / str(meta["image_file_path"]))
     mask = read_dicom(RAW_IMG_ROOT / str(meta["ROI_mask_file_path"]))
-    save_case_figure(raw, processed, mask, meta, figure_path, panels=panels)
+    save_case_figure(raw, processed, mask, figure_path, panels=panels)
 
     report = [
         f"Holdout example {position} (dataset row {label})",

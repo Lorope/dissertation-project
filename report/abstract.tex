@@ -1,12 +1,27 @@
-% $Id: abstract.tex 1789 2010-09-28 16:30:23Z jabriffa $
+% !TEX root = main_updated.tex
 
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
 
-Write a summary of the work presented in your dissertation.
-Introduce the topic and highlight your main contributions and results.
-The abstract should be comprehensible on its own, and should no contain any
-references.
-As far as possible, limit the use of jargon and abbreviations, to make the
-abstract readable by non-specialists in your area.
-Do not exceed 300 words.
+Screening mammography flags many lesions that prove benign on assessment, and the models
+that best separate benign from malignant findings are convolutional networks over raw
+pixels, whose predictions cannot be stated in clinical terms. Inductive logic programming
+(ILP) instead yields a set of readable logical rules over named features, and this
+dissertation asks what that readability costs in accuracy. Two ILP systems, Aleph and
+PyGol, were trained to classify breast masses in the public CBIS-DDSM mammography dataset
+from radiomic features and the BI-RADS descriptors recorded with each lesion, and were
+compared against CatBoost, RuleFit, a random forest and a support vector classifier, all
+fitted at the end of one feature-engineering pipeline, tuned by cross-validated grid
+search grouped on patient, and evaluated on CBIS-DDSM's own patient-disjoint test split
+of 327 lesion views. The six models spanned 0.746 to 0.758 balanced accuracy on the
+holdout set. No pair was separated by an exact McNemar test, the smallest of the fifteen
+$p$-values being 0.51, and on a patient-clustered bootstrap interval Aleph was
+practically equivalent to all four baselines at a five-point margin, PyGol to two of
+them. Aleph reached that level with twelve clauses in its rule set against PyGol's
+seventy-five, and its highest-coverage clause, which calls a mass with spiculated margins
+malignant, names the most predictive descriptor in the BI-RADS lexicon. Removing the
+radiomic features changed balanced accuracy by at most 0.025 in either direction, whereas
+removing the five clinical descriptors cost every model between 0.157 and 0.222. A model
+that states its reasoning therefore gave up no measurable accuracy here. The rules that
+read well, however, are built from descriptors a radiologist assigned and not from the
+images, and the result comes from a single dataset of digitised film.

@@ -1,0 +1,30 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {2.1}{\ignorespaces The seven radiomics feature families extracted in this work.}}{8}{table.2.1}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {3.1}{\ignorespaces Number of rows with regions of interest (ROI) with pixels erased by the preprocessing.}}{21}{table.3.1}%
+\contentsline {table}{\numberline {3.2}{\ignorespaces Machine learning models used in this study and how each is implemented.}}{32}{table.3.2}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {4.1}{\ignorespaces Hyperparameters selected by grid search on the full feature set.}}{37}{table.4.1}%
+\contentsline {table}{\numberline {4.2}{\ignorespaces Holdout performance on the full feature set}}{38}{table.4.2}%
+\contentsline {table}{\numberline {4.3}{\ignorespaces Pairwise comparison of models on the holdout set.}}{40}{table.4.3}%
+\contentsline {table}{\numberline {4.4}{\ignorespaces Theory complexity analysis for Aleph and PyGol.}}{41}{table.4.4}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {B.1}{\ignorespaces Feature-engineering steps, what each learns at fit time and what its transform does.}}{B-3}{table.B.1}%
+\contentsline {table}{\numberline {B.2}{\ignorespaces The model registry used by the pipeline builder.}}{B-4}{table.B.2}%
+\contentsline {table}{\numberline {B.3}{\ignorespaces Software used for the reported experiments.}}{B-9}{table.B.3}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {C.1}{\ignorespaces Hyperparameter grids searched for every model.}}{C-2}{table.C.1}%
+\contentsline {table}{\numberline {C.2}{\ignorespaces Settings kept fixed for every model during the search.}}{C-3}{table.C.2}%
+\contentsline {table}{\numberline {C.3}{\ignorespaces Hyperparameters selected by grid search on the clinical-only and radiomics-only feature sets.}}{C-4}{table.C.3}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {D.1}{\ignorespaces Holdout performance of every model on each feature set.}}{D-1}{table.D.1}%
+\contentsline {table}{\numberline {D.2}{\ignorespaces Contribution of each feature set to every model on the holdout set.}}{D-2}{table.D.2}%
+\contentsline {table}{\numberline {D.3}{\ignorespaces Radiomics features entering the pipeline and surviving each filter, by family.}}{D-3}{table.D.3}%
+\contentsline {table}{\numberline {D.4}{\ignorespaces Theory complexity analysis for Aleph and PyGol on the training set.}}{D-4}{table.D.4}%
+\contentsline {table}{\numberline {D.5}{\ignorespaces Cross-validation scores at the selected hyperparameters}}{D-5}{table.D.5}%
+\contentsline {table}{\numberline {D.6}{\ignorespaces Feature-set contribution on the holdout and in cross-validation}}{D-5}{table.D.6}%
+\addvspace {10\p@ }

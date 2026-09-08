@@ -49,7 +49,7 @@ DISPLAY_NAMES = {
 RULE_MODELS = ("aleph", "pygol")
 
 # Rules plotted by default. PyGol induces theories far too large to draw whole.
-DEFAULT_TOP_N = 7
+DEFAULT_TOP_N = 5
 
 IEEE_STYLE = {
     "font.family": "serif",

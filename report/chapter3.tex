@@ -1,0 +1,818 @@
+% !TEX root = main_updated.tex
+\chapter{Materials and Methods}
+
+This chapter describes how the experiment was built and run.
+Section~\ref{sec:research-approach} places the work within the Knowledge Discovery in
+Databases process and states the hypotheses the comparison is written against.
+Sections~\ref{sec:dataset} and~\ref{sec:data-preparation} cover the dataset and the
+preparation of the modelling table, Section~\ref{sec:estimators} the six estimators, and
+Section~\ref{sec:experimental-protocol} the protocol under which they are tuned and
+compared.
+
+\section{Research approach}
+\label{sec:research-approach}
+
+The research approach taken in this project loosely follows the Knowledge Discovery in
+Databases (KDD) process set out by \citet{fayyad1996} and illustrated in
+Figure~\ref{fig:kdd}.
+
+\begin{center}
+   \includegraphics[width=0.68\linewidth]{assets/kdd.png}
+   \captionof{figure}[An overview of the steps comprising the KDD process.]{An overview of the steps comprising the KDD process, reproduced from \citet{hamilton_kdd}'s rendition of the original diagram in \citet{fayyad1996}.}
+   \label{fig:kdd}
+\end{center}
+
+The following gives the sequence of steps in the KDD process along with how this
+investigation addresses each one.
+
+\begin{enumerate}
+   \item \emph{Developing understanding of the application domain, the relevant prior
+            knowledge, and the goals.} Chapter~2 covers breast cancer diagnosis and the
+         current applications of machine learning to it, and Section~\ref{sec:aim} states
+         the goal.
+   \item \emph{Creating a target dataset: selection of dataset, and subset of variables
+            to perform analysis on.} CBIS-DDSM \citep{lee2017,lee2016tcia} was chosen mainly
+         because it ships expert-drawn ROI masks alongside pathology-confirmed labels.
+         The restriction to masses, the treatment of each view as a separate example and
+         the choice of pathology as the target are explained in
+         Sections~\ref{sec:restricting-to-masses},~\ref{sec:view-level-prediction}
+         and~\ref{sec:a-binary-target}. The analysis is run on the two feature sets
+         combined and on each separately.
+   \item \emph{Data cleaning and preprocessing.} The image preprocessing and radiomics
+         extraction are taken from CBIS-DDSM-R (Section~\ref{sec:cbis-ddsm-r}). A fault
+         in that pipeline, where lesion ROI masks overlap pixels zeroed out by the
+         preprocessing, came to light during this project, and the affected views are
+         dropped (Section~\ref{sec:roi-exclusions}). Missing clinical descriptors are
+         kept as a category of their own rather than imputed.
+   \item \emph{Data reduction and projection.} The radiomics features are narrowed to a
+         workable count by two filters (Section~\ref{sec:feature-selection}) and then
+         binned, since neither Aleph nor PyGol can take continuous values, and the table
+         is rewritten as Prolog facts for the ILP systems (Section~\ref{sec:encoding}).
+   \item \emph{Choosing the data mining task.} The task is binary classification of a
+         lesion view as malignant or benign.
+   \item \emph{Choosing the data mining algorithm.} Aleph and PyGol are compared against
+         CatBoost, RuleFit, a random forest and a support vector classifier
+         (Section~\ref{sec:estimators}), chosen to span the interpretability range rather
+         than to maximise accuracy.
+   \item \emph{Data mining: searching for patterns of interest.} The pattern of interest
+         is a set of clauses, each a conjunction of feature-level conditions sufficient
+         to call a lesion malignant, and the performance of every model on a shared
+         holdout set is analysed under the protocol of
+         Section~\ref{sec:experimental-protocol}.
+   \item \emph{Interpreting mined patterns. Iterate on previous steps.} The first
+         interpretation showed that the radiomics features carried far less predictive
+         power than expected, so their contribution is quantified explicitly
+         (Section~\ref{sec:feature-set-contribution}).
+   \item \emph{Consolidating knowledge: documentation and checking for conflicts with
+            existing knowledge.} The findings are documented in this report, and
+         Section~\ref{sec:critical-evaluation} weighs the induced theories against
+         established medical research.
+\end{enumerate}
+
+\subsection{Hypotheses}
+\label{sec:hypotheses}
+
+The main objective of this work is to establish parity between the ILP models and the
+baseline machine-learning models on this task. This is presented as the following formal
+hypothesis test.
+
+Let $\mathcal{M}$ denote the six learners, comprising the two ILP models and the four
+baseline models, and let $\mathrm{BA}(m)$ be the balanced accuracy of model $m \in
+   \mathcal{M}$ on the held-out test set. For an ordered pair of models $(a, b)$ write
+
+\begin{equation}
+   \Delta_{ab} = \mathrm{BA}(a) - \mathrm{BA}(b),
+\end{equation}
+
+the difference in balanced accuracy between two models trained on identical data, with
+identical preprocessing, and tuned by an identical procedure, so that the learner is the
+only factor that varies. For each of the $\binom{6}{2} = 15$ pairs the null and
+alternative hypotheses are
+
+\begin{equation}
+   H_0^{ab}: \Delta_{ab} = 0
+   \qquad\text{against}\qquad
+   H_1^{ab}: \Delta_{ab} \neq 0 .
+\end{equation}
+
+The null hypothesis $H_0^{ab}$ is tested with an exact McNemar test \citep{mcnemar1947}
+on the paired holdout predictions at significance level $\alpha = 0.05$. To supplement
+this, the difference in balanced accuracy between models $\Delta_{ab}$ is given a 95\%
+patient-clustered bootstrap confidence interval \citep{efron1993,field2007}. The
+procedures are described in Section~\ref{sec:experimental-protocol} and the results
+reported in Section~\ref{sec:predictive-performance}.
+
+The substantive claim this work advances is one of \emph{parity}: that an ILP model,
+whose output is a set of readable clauses, classifies these lesions about as well as an
+opaque baseline does. This claim would be supported by failing to reject $H_0^{ab}$ for
+all pairs involving an ILP and a baseline model. However, this only represents a failure
+to disprove that the difference between model performances is zero. The confidence
+interval on $\Delta_{ab}$ serves to strengthen this claim. With the equivalence margin
+$\delta$ as the largest difference in balanced accuracy that would still be considered
+practically equivalent for this task, parity is supported when
+
+\begin{equation}
+   \text{CI}_{95\%}(\Delta_{ab}) \subset (-\delta, +\delta)
+\end{equation}
+
+holds for every pair involving an ILP and a baseline model. This bounds how large any
+undetected difference could plausibly be.
+
+The margin is fixed at $\delta = 0.05$, which is justified because radiologists differ
+from one another in interpretive accuracy by considerably more than five points
+\citep{beam1996,elmore2009}. Five points is also close to the finest resolution this
+design can achieve on the small holdout set. Both the test outcome and the width of the
+intervals are reported, and the distinction between the two is returned to in
+Section~\ref{sec:comparable-performance}.
+
+\section{Dataset}
+\label{sec:dataset}
+
+\subsection{CBIS-DDSM}
+
+The Curated Breast Imaging Subset of DDSM (CBIS-DDSM) \citep{lee2017} is a curated
+re-release of the Digital Database for Screening Mammography \citep{heath2001}, a
+collection of 2620 scanned-film studies. It holds 891 mass cases and 753 calcification
+cases, every one of them with a case description file, an ROI segmentation mask and a
+pathology label. The images were converted to DICOM, the mass segmentations were redrawn,
+and the authors fixed a train/test split so that results across papers are comparable.
+
+Running the raw archive through the extraction pipeline of Section~\ref{sec:cbis-ddsm-r}
+leaves a working table of 3486 rows. Each lesion has an image in at least one of the two
+standard mammography views: craniocaudal (CC) and mediolateral oblique (MLO). A lesion
+imaged in both views therefore appears twice. Those rows come from 2010 lesions in 1527
+patients. The dataset is divided into two different lesion types: masses and
+calcifications. There are 1868 calcification rows and 1618 mass rows in the data. The
+split between the two standard screening projections is near even: 1854 MLO against 1632
+CC. Each mammogram can have more than one lesion, with each lesion in each image carrying
+its own metadata.
+
+The target label in this analysis is pathology, which can take three values: malignant,
+benign, and benign-without-callback. The dataset holds 1437 malignant findings, 1367
+benign, and 682 benign-without-callback. The two lesion types are imbalanced in different
+ways. Calcifications have 669 malignant, 658 benign, 541 benign-without-callback, while
+masses have 768 malignant, 709 benign, and only 141 benign-without-callback. How to treat
+the third benign-without-callback class is a decision returned to in
+Section~\ref{sec:a-binary-target}.
+
+CBIS-DDSM also contains structured clinical metadata for every abnormality: the
+descriptors a radiologist writes down when reading the film, following the BI-RADS
+lexicon \citep{dorsi2013}. These cover breast density on a four-point scale, a subjective
+subtlety rating from 1 to 5, projection, laterality, and abnormality type. Beyond that
+the descriptors are specific to abnormality types. Masses get shape and margins, and
+calcifications get type and distribution. The radiologist's BI-RADS assessment category
+and the biopsy-confirmed pathology are recorded too.
+
+CBIS-DDSM comes with its own division of cases into training and test sets. In the
+extracted table this partition leaves 1253 mass views and 1544 calcification views on the
+training side against 365 and 324 respectively on the test side.
+
+\begin{center}
+   \includegraphics[width=0.46\linewidth]{assets/example_3132_rm.png}
+   \hfill
+   \includegraphics[width=0.46\linewidth]{assets/example_3144_rm.png}
+   \captionof{figure}[Examples of breast images and their corresponding lesion masks.]{Examples of breast images and their corresponding lesion masks.}
+\end{center}
+
+\subsection{CBIS-DDSM-R}
+\label{sec:cbis-ddsm-r}
+
+CBIS-DDSM ships no radiomics features, so they have to be extracted. This work does not
+write that extraction from scratch but instead builds upon CBIS-DDSM-R
+\citep{data10110179}, a published pipeline that pulls the dataset down from The Cancer
+Imaging Archive \citep{clark2013}, parses the clinical metadata, preprocesses the images,
+extracts features with PyRadiomics \citep{griethuysen2017} and merges the result into one
+table.
+
+The following is a summary of the preprocessing steps taken in the pipeline. The pixels
+in each DICOM image are min-max normalised into a 0 to 255 range and passed through a
+small median filter to suppress film grain. A global threshold separates breast tissue
+from the black background of the scanned film. After a morphological opening, only the
+largest connected component is kept, which discards scanner artefacts, labels and tape
+markers that survive the threshold. MLO views get one extra step, blanking a triangular
+region in the brighter top corner to remove the pectoral muscle. None of these steps
+crops the image. They discard tissue and artifacts by setting pixels to zero, which keeps
+the geometry intact and the mask coordinates valid. Figure~\ref{fig:processed-mammos}
+shows an example of this preprocessing.
+
+\begin{center}
+   \includegraphics[width=0.46\linewidth]{assets/example_3135_rp.png}
+   \hfill
+   \includegraphics[width=0.46\linewidth]{assets/example_3144_rp.png}
+   \captionof{figure}[Examples of breast images before and after preprocessing.]{Examples of breast images before and after preprocessing. The left image is of a CC view, and shows the removal of image artefacts. The right image is of a MLO view, and shows the removal of the pectoral muscle region.}
+   \label{fig:processed-mammos}
+\end{center}
+
+A total of 102 radiomics features are calculated for each lesion-view. The following
+changes were made to the published pipeline, the first two of which are bug fixes:
+
+\begin{enumerate}
+   \item Features now join on the lesion, not on the image. Many annotated lesions in CBIS-DDSM
+         had been disappearing due to the original pipeline incorrectly dropping rows with a
+         duplicated image file, as well as using the image file to join radiomics data to clinical
+         data. This had resulted in all multi-lesion images only retaining data for one lesion.
+         This was fixed by assigning a per-lesion-view identifier, so that no lesion is discarded.
+   \item The full-size ROI mask is identified by matching image dimensions. Each abnormality in
+         CBIS-DDSM comes as a DICOM series containing two files, a full-size binary segmentation
+         mask and a small cropped patch of the lesion, and their order within the series is
+         inconsistent across cases. The published pipeline trusted the path recorded in the
+         metadata, which for some abnormalities points at the patch, resulting in the radiomics
+         extraction silently failing. The mask is now resolved by reading the header of every file
+         in the series and selecting the one whose row and column dimensions match the mammogram.
+   \item Shape features were enabled. The upstream extractor requested intensity and texture
+         classes only, so nine shape descriptors were absent.
+   \item The grey-level discretisation was changed. PyRadiomics computes its texture matrices over
+         a discretised intensity range, and upstream used the library default bin width of 25
+         \citep{griethuysen2017}. On an image already normalised to 0 to 255, that leaves roughly
+         ten grey levels, well below the 30 to 130 the radiomics literature recommends
+         \citep{mariotti2025}. This was modified to use a fixed bin width of 4, giving
+         approximately 64 levels. Fixed bin width was preferred over a fixed bin count because
+         PyRadiomics recommends it for reproducibility across images \citep{griethuysen2017}.
+   \item The extractor was restructured for multiprocessing, holding one extractor instance per
+         worker process instead of one per pipeline object.
+\end{enumerate}
+
+No resampling to a common physical pixel spacing, which \citet{mariotti2025} recommend,
+was possible, since pixel spacing metadata is absent for these scanned films. All
+measurements are in pixels, so a shape feature such as major axis length gives relative
+size only and cannot be read in millimetres.
+
+\subsection{Restricting to masses}
+\label{sec:restricting-to-masses}
+
+The analysis is restricted to masses. Calcification rows are dropped, and with them the
+calcification-specific descriptor columns.
+
+Masses and calcifications are described by different features. Shape and margins are
+undefined for a calcification, and type and distribution are undefined for a mass.
+Combining the two lesion types in one dataset would force every model to reason over
+attributes absent for half its examples. A rule learner working on the combined table can
+induce rules that describe which vocabulary applies to a finding, not the finding itself.
+Such clauses read well and generalise badly, the failure mode \citet{geirhos2020} call
+shortcut learning, and it is a particular problem for a project whose central claim
+concerns interpretability.
+
+The second reason is the state of the segmentation masks. The masks supplied with
+CBIS-DDSM are only precisely segmented for masses, while calcification masks are directly
+inherited from the original DDSM \citep{lee2017}. These calcification masks are
+approximate outlines surrounding the area in which calcifications are found, rather than
+masks for individual calcifications in a cluster. Figure~\ref{fig:calcification-mask} is
+an example of such a mask. Intensity and texture features computed over such a region
+describe the surrounding tissue more than the calcifications, which violates the basic
+requirement that an ROI correspond to the structure being characterised
+\citep{zwanenburg2020}.
+
+\begin{center}
+   \begin{minipage}{\linewidth}
+      \centering
+      \includegraphics[width=0.78\linewidth]{assets/row_179_rmo.png}
+      \captionof{figure}[Approximate calcification mask encompassing mostly non-calcification tissue as well as background.]{Approximate calcification mask encompassing mostly non-calcification tissue as well as background.}
+      \label{fig:calcification-mask}
+   \end{minipage}
+\end{center}
+
+\subsection{Excluding lesions erased by preprocessing}
+\label{sec:roi-exclusions}
+
+A significant cleaning step in this project was not planned. It emerged while plotting
+individual worked examples with the ROI mask overlaid on the mammogram, when several
+lesions turned out to be sitting on blank image.
+
+The cause is an interaction between two stages of the published CBIS-DDSM-R pipeline. As
+Section~\ref{sec:cbis-ddsm-r} described, preprocessing removes tissue by zeroing pixels
+rather than by cropping. Radiomics extraction is then run on the processed image using
+the original, untransformed lesion mask. Where the mask overlaps a region the
+preprocessing erased, the intensity and texture features are computed over zeros. This
+fails silently in the radiomics extraction.
+
+To quantify this, the retained fraction of each ROI was recorded, defined as the
+proportion of mask pixels that are still non-zero in the processed image.
+Table~\ref{tab:roi-retention} records the number of ROIs with pixels erased, broken down
+by increasing severity.
+
+\begin{center}
+   \begin{tabular}{l|l}
+      Outcome & Rows \\
+      \hline
+      ROI fully retained & 3089 \\
+      ROI partly erased, more than half surviving & 296 \\
+      ROI more than half erased & 39 \\
+      ROI completely erased & 62 \\
+   \end{tabular}
+   \captionof{table}[Number of rows with regions of interest (ROI) with pixels erased by the preprocessing.]{Number of rows with regions of interest (ROI) with pixels erased by the preprocessing.}
+   \label{tab:roi-retention}
+\end{center}
+
+Which views are affected is not random. Of the 397 excluded rows, 300 are MLO and only 97
+are CC. Restricting to masses, 133 of 873 MLO views are affected (15.2 per cent) against
+33 of 745 CC views (4.4 per cent).
+
+Pectoral muscle removal explains why there are more MLO lesions with removed pixels. The
+step blanks a fixed triangle spanning half the image height and half its width in the
+brighter top corner, with no reference to anatomy, so an upper-quadrant mass falls inside
+it regardless of where the muscle actually lies.
+
+Global intensity thresholding is an especially significant cause in CC views, where no
+pectoral step runs at all. The pipeline makes use of a single global threshold of 18 out
+of 255, which sometimes deletes dim but genuine tissue that overlaps with an ROI.
+
+Annotation error in CBIS-DDSM itself accounts for a further group, where the supplied
+mask overhangs the raw black background beyond the skin line. In at least one case the
+entire ROI lies on background, which points to an erroneous mask rather than to
+preprocessing error.
+
+\begin{center}
+   \includegraphics[width=0.80\linewidth]{assets/zeroed_1147_rmo.png}
+   \captionof{figure}[Example of incorrectly annotated mask.]{Example of incorrectly annotated mask.}
+\end{center}
+
+\begin{center}
+   \includegraphics[width=0.80\linewidth]{assets/zeroed_3049_rpmo.png}
+   \captionof{figure}[Example of mask falling within the erased pectoral muscle tissue.]{Example of mask falling within the erased pectoral muscle tissue.}
+\end{center}
+
+Rows are excluded when the retained fraction is anything less than one. A zero-tolerance
+threshold was chosen deliberately due to the aforementioned structural nature of the
+underlying causes. Exclusion was preferred to re-segmentation because the latter would
+corrupt shape features, which are calculated on the mask alone. The exclusion leaves 3089
+rows overall and 1452 mass views. More MLO views are excluded than CC views because of
+the pectoral muscle removal, so the surviving data is a mildly biased sample of the
+original dataset.
+
+\section{Data Preparation}
+\label{sec:data-preparation}
+
+\subsection{View-level prediction}
+\label{sec:view-level-prediction}
+
+One row of the dataset is one lesion view, not one lesion. A lesion imaged in both CC and
+MLO contributes two rows, which share a pathology label and a patient but have different
+pixels, different ROI masks and therefore different radiomics features. Among masses,
+1618 views correspond to 966 distinct lesions from 853 patients, 314 of those lesions
+imaged in a single view and 652 in two.
+
+Every model in this work is trained and evaluated on single lesion views. Each view
+serves as its own example. This preserves all 1618 mass rows as training signal.
+Collapsing the two views of a lesion into one record would discard half the available
+pixel evidence. It also reflects what the features actually describe. A radiomic feature
+vector describes one projection of a lesion, not the lesion itself.
+
+The two views of a lesion are not independent observations, so a random split at the row
+level would put a lesion's MLO and CC views on opposite sides of an evaluation boundary.
+All splits are therefore made by patient. Splitting by patient is coarser than splitting
+by lesion, and it prevents view-level and lesion-level leakage together.
+
+The metrics reported here are per-view operating characteristics. They are not per-lesion
+diagnostic performance, and should not be read as such. A deployed system would need to
+reduce a lesion's views to a single recommendation. Section~\ref{sec:limitations-future}
+lists lesion-level aggregation as future work.
+
+\subsection{A binary target}
+\label{sec:a-binary-target}
+
+The three-valued pathology label (malignant, benign, and benign-without-callback) is
+collapsed to two classes, with benign-without-callback folded into benign. This makes
+clinical sense, since benign-without-callback finding was judged benign and required no
+further action \citep{heath2001}. This is also practical, since among masses the category
+holds 141 of 1618 views which is too small a group to learn from or to evaluate on its
+own.
+
+ILP systems such as Aleph and PyGol also induce a definition of a single target predicate
+from positive and negative examples, so they learn one binary concept. Handling three
+classes would mean using a one-vs-rest approach, and implementing additional logic to
+arbitrate classification conflicts. This would cost the property that makes the approach
+worth studying, which is that the whole model is one interpretable definition of what
+makes a lesion malignant.
+
+After the label is binarised and the exclusions of Section~\ref{sec:dataset} are applied,
+1452 views remain, of which 752 are benign and 700 are malignant.
+
+\subsection{Variables retained and dropped}
+\label{sec:variables-retained-and-dropped}
+
+Several further columns are removed before modelling, beyond the lesion-type filtering
+already described.
+
+The BI-RADS assessment category leaks the target. It records the reading radiologist's
+own suspicion of malignancy, which is a judgement about the answer. A model with access
+to it learns to copy the radiologist instead of reading the image.
+
+Laterality is dropped because a lesion in the left breast is no more or less likely to be
+malignant than one in the right, and the split is close to even: 51\% of the mass views
+retained after the exclusions of Sections~\ref{sec:restricting-to-masses}
+and~\ref{sec:roi-exclusions} are in the right breast. The consequence is more serious for
+an ILP rule learner than for a black-box classifier. An uninformative literal that
+remains available to the learner can enter an induced clause whenever it improves
+coverage on the training set by chance, generating rules that look more specific and more
+clinically grounded than the evidence supports. Dropping the column keeps that out of the
+output.
+
+Image view is kept. CC and MLO are different projections and behave differently: they
+superimpose different amounts of tissue and render lesions with different conspicuity.
+View incidentally carries a second signal in this pipeline, since pectoral muscle removal
+is applied to MLO images only. Knowing the view therefore tells the learner how much
+preprocessing the image received.
+
+Modelling uses five clinical variables: breast density, subtlety, image view, mass shape
+and mass margins, alongside 102 radiomics features.
+
+\subsection{Missing clinical values}
+
+After restriction to masses, mass shape is missing for 4 of 1452 views and mass margins
+for 43. Forty-five views lack at least one of the two, and 2 lack both. These gaps are
+filled with an explicit missing category. No imputation is performed.
+
+For a rule learner an absent descriptor is itself a fact about the case. A radiologist
+who recorded a shape but left the margin blank may have been unable to characterise the
+margin, or may have judged it unnecessary to the assessment. Encoding the absence makes
+``missing'' an ordinary fact like any other which can be directly tested.
+
+\subsection{Feature selection}
+\label{sec:feature-selection}
+
+With the radiomics features numbering 102, there are too many for a dataset of 1452 rows
+to support. Many of these are highly invariant or near-duplicates of each other, so their
+inclusion in modelling would pollute the feature space and greatly slow down learning for
+no benefit. As justified in Section~\ref{sec:radiomics}, the feature reduction consists
+of selectors that discard whole columns and leave surviving ones as they are. Two of
+these filters are applied in sequence, both to the radiomics features only. The five
+clinical variables are exempt because they are few, and each carries a meaning a
+clinician would expect to see in a rule, so pruning them could only cost information.
+Both filters are implemented as scikit-learn transformers, described in
+Appendix~\ref{app:transformers}.
+
+\subsubsection{Dispersion filtering}
+
+The first filter removes features that barely vary across the cohort. A near-constant
+feature cannot discriminate, and for ILP systems, this adds an extra literal that greatly
+increases the search space without narrowing down anything.
+
+The distribution of many radiomics features contains many extreme values which could
+mistakenly be construed as true variance. For this reason, the robust coefficient of
+variation based on the interquartile range \citep{shapiro2005} was used instead of the
+conventional coefficient of variation:
+
+\begin{equation}
+   rCV\left(x\right)=\frac{IQR\left(x\right)}{\left|med\left(x\right)\right|}=\frac{{Q}_{3}\left(x\right)-{Q}_{1}\left(x\right)}{\left|{Q}_{2}\left(x\right)\right|}
+\end{equation}
+
+Feature j is dropped when $rCV\left({x}_{j}\right)\le\tau$, with $\tau=0.1$. Using
+interquartile range means that any small group of outliers is not enough to drive a
+change in the robust coefficient of variation.
+
+\citet{shapiro2005} also applies a 0.75 multiplier to make $rCV$ comparable to the $CV$
+of a normal distribution. It is omitted here, since a positive constant cannot change the
+ranking of features, and any effect on the cut-off is absorbed into $\tau$.
+
+\subsubsection{Correlation filtering}
+
+The second filter removes redundancy among the surviving features. Radiomic feature sets
+are heavily correlated between each other, and dropping correlated features can be
+beneficial towards the analysis \citep{rizzo2018}. The high correlation between features
+is present in this data. Several pairs are numerically identical:
+glrlm\_\allowbreak{}RunEntropy correlates with glszm\_\allowbreak{}ZoneEntropy at exactly
+1.000, as do glrlm\_\allowbreak{}RunLengthNonUniformity with
+glszm\_\allowbreak{}SizeZoneNonUniformity, glrlm\_\allowbreak{}RunPercentage with
+glszm\_\allowbreak{}ZonePercentage, and glrlm\_\allowbreak{}ShortRunEmphasis with
+glszm\_\allowbreak{}SmallAreaEmphasis. In total 501 feature pairs correlate at or above
+0.9 in absolute value. This is a significant problem for ILP systems, because every
+duplicated feature increases the search space without adding information.
+
+\begin{center}
+   \includegraphics[width=0.62\linewidth]{assets/radiomics_correlation.pdf}
+   \captionof{figure}[Radiomics feature correlation plot.]{Radiomics feature correlation plot. The features are grouped by family.}
+\end{center}
+
+The filter computes the pairwise Spearman rank correlation matrix $\rho$ over the
+surviving features, forms for each feature i the group of correlated features
+
+\begin{equation}
+   {G}_{i}=\left\{j :\left|{\rho}_{ij}\right|\ge\gamma\right\}
+\end{equation}
+
+with the threshold $\gamma=0.9$, and retains one representative per group. The
+representative is chosen in a way that favours interpretability. Ties are broken by the
+column order generated by PyRadiomics, which is in the order: shape -\textgreater{} first
+order -\textgreater{} GLCM -\textgreater{} GLDM -\textgreater{} GLRLM -\textgreater{}
+GLSZM -\textgreater{} NGTDM. This prioritises more interpretable features like shape and
+first order features, that can be related to physical evaluations by radiologists
+\citep{rizzo2018}.
+
+\subsubsection{Thresholds}
+
+Both $\tau$ and $\gamma$ are exposed as hyperparameters in this work and could be tuned
+alongside the model parameters. In practice they are fixed at 0.1 and 0.9 for every
+model, since searching over them multiplies the cost of the already expensive grid search
+described in Section~\ref{sec:search-grids}. The fixed values are a compromise and are
+not claimed to be optimal. Section~\ref{sec:feature-engineering-hyperparam} reports the
+number and character of features removed at $\tau$ = 0.1 and $\gamma$ = 0.9.
+
+\subsection{Encoding}
+\label{sec:encoding}
+
+\subsubsection{Splitting compound BI-RADS descriptors}
+
+CBIS-DDSM combines multi-valued clinical descriptors into a single hyphen-joined string,
+so a lesion with mass margins read as both spiculated and ill-defined comes out as
+SPICULATED-ILL\_\allowbreak{}DEFINED. Left alone, that is just another category, with no
+link to SPICULATED, resulting in the data getting split into smaller groups and the
+shared meaning being lost. In the mass data, 68 of 1452 rows have a compound shape and
+122 have a compound margin. Splitting on the hyphen reduces 21 raw shape values to 9
+possible values and 20 raw margin values to 6.
+
+The split is used for the random forest, the SVC and RuleFit, through a multi-hot
+encoder. For Aleph it is done by writing one background fact per token. Two models do not
+get it. CatBoost handles categorical columns itself, so compound values arrive as single
+categories with many levels. Adapting the multi-hot step to it was not possible in the
+time available. PyGol gave no clear way to split multi-valued attributes inside its own
+encoding, so it has the same problem.
+
+\subsubsection{Binning Numerical Features}
+
+Many ILP systems are unable to encode raw numerical values, and this is the case for both
+Aleph and PyGol. To convert to categorical features, the radiomic features are
+discretised with OptBinning using the python library of the same name
+\citep{Navas-Palencia2020OptBinning}. This is a supervised algorithm that picks cutoff
+points by solving an optimisation problem against the target, instead of naively cutting
+the range into equal parts.
+
+The default OptBinning configuration is employed with one modification being the number
+of bins being fixed to 5 per feature. This limit was chosen to reduce the search space
+for ILP systems, since each additional bin added one more literal to consider. Five bins
+gives enough resolution to be useful while keeping the search small enough to finish in
+the time available. Section~\ref{sec:feature-engineering-hyperparam} contains a visual
+example of the effect of OptBinning on a radiomics feature. See
+Appendix~\ref{app:transformers} for more details on the OptBinning implementation in this
+work.
+
+The numerical clinical features are left unbinned. Breast density has four values and
+subtlety has five. Both are already coarse and both are ordered, so binning them again
+would only lose detail. This affects the two types of models differently. Aleph and PyGol
+get these values as constants, so a theory can only test for equality, as in subtlety(A,
+5). The standard machine-learning models keep the columns as numbers, so a tree can split
+on density $\ge$ 3 and use the order. The same data reaches both types of models, but the
+ILP systems cannot see the order.
+
+\subsubsection{ILP model feature encoding}
+
+Aleph and PyGol cannot learn directly from tabular data. They learn rules written in
+logic, so the dataset has to be rewritten as a set of facts first.
+
+For both, each row is one lesion view and becomes a named object. Every feature of that
+view becomes a separate statement about it: this lesion has spiculated margins, this
+lesion's sphericity falls in a given binned level. Neither Aleph nor PyGol can take
+continuous values, so radiomic features go through the OptBinning step first, therefore
+rules refer to level1 through level5 and not to a number. Both are then given the labels
+in the form of positive and negative examples (malignant and benign respectively).
+
+Where they differ is how much of the encoding has to be written by hand. Aleph needs its
+background knowledge spelled out as a Prolog program defining which features may appear
+in a rule, what values each can take, and what the target concept looks like. PyGol takes
+the feature dataframe directly and works out its own background knowledge, examples and
+encoding.
+
+\subsubsection{Baseline model feature encoding}
+
+The baseline models receive the same binned features as the ILP learners in tabular form.
+What changes is how those categories reach the model. Random Forest, SVC and RuleFit
+cannot take text, so every category becomes its own 0/1 column. CatBoost is the
+exception. It handles categorical features itself and takes the columns as they are
+without one-hot encoding.
+
+SVC needs one more step. It compares examples by distance, so a feature on a wider scale
+counts for more. After expansion nearly every column is 0 or 1, but breast density runs 1
+to 4 and subtlety 1 to 5, and both would carry extra weight for the range alone. A scaler
+puts every column on the same 0 to 1 range, fitted on the training data only.
+
+\section{Estimators and implementation}
+\label{sec:estimators}
+\label{sec:estimators-implementation}
+
+The experiment is built on scikit-learn \citep{pedregosa2011}, the standard
+general-purpose machine learning library in Python. All the estimators are modified to
+fit into the core API \citep{buitinck2013}: hyperparameters are taken in the constructor
+and stored unmodified, learning happens in fit, learned state is written to attributes
+marked by a trailing underscore, and classification happens in predict. Doing this
+provides access to the entire scikit-learn ecosystem of tools including cloning,
+cross-validation, grid-search, and more, while providing a clean independent interface.
+The implementation is described in more detail in Appendix~\ref{app:implementation},
+which covers what was needed for the wrappers to work with cloning and grid search, each
+of the transformers and wrappers, how the pipelines are put together, and the software
+versions used. Aleph and PyGol are Prolog systems with no inherent notion of arrays, and
+wrapping them this way lets them be driven exactly like any other scikit-learn-compatible
+classifier.
+
+Support vector classification and the random forest are used as the library supplies
+them. CatBoost and RuleFit are wrapped to preserve the shared representation. CatBoost
+accepts categorical columns directly \citep{prokhorenkova2018}, and the wrapper
+identifies them from the column types of the incoming frame at fit time, so it needs no
+numeric encoding of its own. RuleFit, taken from imodels \citep{singh2021}, is given the
+column names so that its rules refer to features by name. Its linear terms are disabled,
+leaving the fitted model a weighted rule set and nothing more. See
+Appendix~\ref{app:sklearn-compat} for more details on passing only filtered features to
+the CatBoost and RuleFit classifiers.
+
+The Aleph estimator \citep{srinivasan2001} is also wrapped by a scikit-learn estimator,
+with fit generating a complete Aleph program from the training fold. Each row becomes a
+lesion constant and each feature value a fact attached to it, feature(lesion, value). The
+program declares one head mode and one body mode per feature,
+
+\begin{Verbatim}[breaklines=true,breakanywhere=true,baselinestretch=1,vspace=0pt]
+:- modeh(1, malignant(+lesion)).
+:- modeb(1, sphericity(+lesion, #sphericity)).
+\end{Verbatim}
+
+and carries the matching determinations, type definitions listing each feature's
+admissible values, background facts for every training row, and the positive and negative
+example blocks. A shortened version of a generated program is given in
+Appendix~\ref{app:aleph-program}. Induction runs in SWI-Prolog \citep{wielemaker2012},
+and the theory written out is parsed back into a list of clauses, which becomes the
+estimator's fitted state. Prediction generates a second program holding that theory and
+the background facts for the rows to be classified, with no labels attached, then queries
+malignant(E) once per row. A row is predicted malignant when the goal succeeds.
+
+Aleph's search settings (clause length, noise, minimum positive coverage, the evaluation
+function and the depth bound i) are constructor parameters, written into the program as
+aleph\_\allowbreak{}set directives at fit time. This puts the language bias inside the
+hyperparameter search alongside the baselines' own settings, so the ILP systems are tuned
+by the gridsearch described in Section~\ref{sec:search-grids}.
+
+PyGol \citep{varghese2024} is wrapped the same way. Its own numerical binning is switched
+off, since the features arrive already discretised by OptBinning. By default, it derives
+the positive class from the ordering of the labels, so the wrapper assigns that role
+explicitly to the malignant class, which also fixes what its minimum-positive and
+maximum-negative constraints are counted against.
+
+Both the Aleph and PyGol implementations communicate from Python to SWI-Prolog. Process
+isolation was enforced for each external call, starting a fresh SWI-Prolog engine each
+time to avoid polluting it with facts from previous calls. This, along with the
+generation of unique temporary files allowed for parallelisation, which sped up the grid
+search. How this isolation works for each system, and how the grid search is parallelised
+over it, is described in Appendix~\ref{app:isolation}.
+
+Neither ILP model returns a score: a goal succeeds or it fails. ROC-based comparisons
+therefore place these two models at a single operating point instead of along a curve.
+Both do report which clauses of the theory fire on which rows, and per-rule coverage,
+from which standard classification metrics such as accuracy or precision can be derived.
+
+\begin{center}
+   \begin{tabular}{p{0.17\linewidth} p{0.75\linewidth}}
+      \textbf{Model} & \textbf{Implementation} \\
+      \hline
+      Aleph & SWI-Prolog port \citep{riguzzi_aleph_swi} of Aleph
+      \citep{srinivasan2001}, with a custom Python interface via PySwip
+      \citep{pyswip}, wrapped in a scikit-learn estimator
+      \citep{buitinck2013} as \texttt{AlephClassifier}. \\
+      PyGol & Python implementation communicating with SWI-Prolog
+      \citep{varghese2024, wielemaker2012} via janus \citep{janus}. Wrapped in
+      a scikit-learn estimator \citep{buitinck2013} as \texttt{PyGolClassifier}. \\
+      CatBoost & \texttt{CatBoostClassifier} from the CatBoost library
+      \citep{prokhorenkova2018}. \\
+      RuleFit & \texttt{RuleFitClassifier} from imodels \citep{singh2021},
+      implementing the RuleFit algorithm \citep{friedman2008}. \\
+      Random Forest & \texttt{RandomForestClassifier} \citep{breiman2001}
+      implemented in scikit-learn \citep{pedregosa2011}. \\
+      SVC & \texttt{SVC} \citep{cortes1995} implemented in scikit-learn
+      \citep{pedregosa2011}. \\
+   \end{tabular}
+   \captionof{table}[Machine learning models used in this study and how each is
+      implemented.]{Machine learning models used in this study and how each is implemented}
+   \label{tab:models}
+\end{center}
+
+\section{Experimental protocol}
+\label{sec:experimental-protocol}
+
+The models' performances are compared on a holdout set, after their hyperparameters have
+been selected through a grid-search. This is first done with the full feature set and
+repeated using only the radiomics features, then with only the clinical features, to
+identify the predictive contribution of each feature set.
+
+\subsection{Data and holdout split}
+
+Evaluation uses the official CBIS-DDSM train-test split. After restricting the data to
+only masses, and removing zeroed-out ROIs as described in
+Section~\ref{sec:roi-exclusions}, 1,125 training and 327 test views remain out of 1,452
+retained. The remaining data is split by its membership to the official train or test set
+supplied by CBIS-DDSM, resulting in a train-test split of 77.5--22.5. The training side
+holds 566 malignant and 559 benign views, while the test side holds 134 malignant and 193
+benign.
+
+The data is split by patients, with 611 patients on the training side, 187 on the test
+side, none in both. This eliminates the chance of data leakage across train and test,
+since a patient can have multiple lesion views. Splitting randomly would inflate the test
+score.
+
+\subsection{The pipeline as the unit of the experiment}
+
+Every estimator model is appended as the last step of a scikit-learn pipeline
+\citep{buitinck2013} that also carries the feature-set selection (to select exclusively
+clinical features, radiomics features, or both), the two radiomics filters and the
+OptBinning discretiser. No transformation is applied in advance, and cross-validation
+clones the whole pipeline for each fold and refits it on that fold's training rows only.
+Appendix~\ref{app:pipeline} contains further details on the pipeline composition.
+
+For the supervised discretisation this is required for correctness, because bin edges are
+decided using the target label, so fitting over the entire training set would introduce
+data leakage in cross-validation. The same argument covers the variance and correlation
+filters, since they decide which features survive.
+
+\subsection{Model selection}
+
+Hyperparameters are chosen by five-fold cross-validation over the training set with
+StratifiedGroupKFold, grouped on patient identifier to avoid leakage, and stratified on
+pathology so folds carry comparable class balance. Precision and recall, both
+macro-averaged, along with accuracy and balanced accuracy, are recorded for every
+hyperparameter combination. The selected best combination is the one maximising balanced
+accuracy.
+
+Raw accuracy is deliberately not the criterion. An ILP search can return an empty or
+near-empty theory, which predicts the negative class for every row. On the test
+distribution that alone scores 59\%. Refitting on accuracy could therefore prefer a model
+that discriminates nothing to one that discriminates imperfectly, and balanced accuracy
+removes that reward.
+
+\subsection{Search grids}
+\label{sec:search-grids}
+
+The hyperparameter combinations to search were chosen from an understanding of each
+estimator and the computational budget. The full grids are reported in
+Appendix~\ref{app:grids}.
+
+For Aleph the grid covers the search strategy, the evaluation function, the noise
+tolerance and the minimum clause precision, together with the maximum clause length.
+Clause length is the parameter of most interest here. It sets how many conditions a rule
+may combine, and so bounds both what the hypothesis space can express and how readable an
+induced rule will be. The range searched runs from rules short enough to state in a
+sentence to ones long enough to be awkward to interpret. A minimum positive coverage is
+fixed to avoid creating rules for single examples.
+
+PyGol does not expose a minimum clause precision hyperparameter, so an analogue was
+implemented by generating pairs of the minimum positives and maximum negatives each
+clause can cover, which together imply a precision floor, since a clause admitted at
+exactly those limits has precision min\_\allowbreak{}pos / (min\_\allowbreak{}pos +
+max\_\allowbreak{}neg). The pairs were generated for a range of precision values. The
+clause length is varied in the same manner as for Aleph.
+
+The two radiomics filter thresholds are held at fixed values for every model instead of
+being searched as described in Section~\ref{sec:feature-selection} because their search
+greatly increased the computational cost for minimal benefit. This is a compromise that
+constitutes a limitation of this work.
+
+\subsection{Refitting and evaluation}
+\label{sec:refitting-and-evaluation}
+
+For each model the selected configuration is refitted on the full training set, and
+predictions are made on the holdout test set and evaluated against the null hypothesis.
+Every model is additionally run under three feature set configurations: radiomics only,
+clinical only, and both. This informs the contribution analysis in
+Section~\ref{sec:feature-set-contribution}. A configuration that fails during the search
+raises an error and is not recorded as a zero score, and cross-validation is parallelised
+over threads, since the ILP wrappers were implemented to be parallelisable.
+
+The paired difference in balanced accuracy $\Delta_{ab}$ defined in
+Section~\ref{sec:hypotheses} is obtained by the nonparametric bootstrap
+\citep{efron1979,efron1993}. Because each patient might have several lesions, the
+resampling unit is the patient and all of its lesion-views. This is the cluster bootstrap
+recommended for correlated data when the within-cluster structure is left unmodelled
+\citep{field2007,davison1997}.
+
+\section{Summary}
+\label{sec:chapter-three-summary}
+
+The pipeline this chapter describes runs from the CBIS-DDSM case descriptions to the six
+fitted models. Figure~\ref{fig:dataflow} traces the lesion views through it. The case
+descriptions list 3568 lesion views, and the CBIS-DDSM-R extraction, with the changes of
+Section~\ref{sec:cbis-ddsm-r}, returns 102 radiomics features for 3486 of them alongside
+the BI-RADS descriptors recorded for each abnormality. Dropping every view whose region
+of interest overlaps pixels the preprocessing erased removes a further 397, and
+restricting the analysis to masses removes 1637 calcification views together with their
+descriptor columns, which leaves 1452. The three-valued pathology label is collapsed to
+benign against malignant, five clinical variables are retained, and CBIS-DDSM's own
+division of cases gives 1125 training and 327 test views with no patient on both sides.
+Everything after that point sits inside one scikit-learn pipeline: the feature-block
+selector, the dispersion and correlation filters, the OptBinning discretiser, the
+encoding each model needs, and the model itself. The pipeline is cloned and refitted
+inside every cross-validation fold, so the filters and the supervised binning never see
+the rows they are evaluated on.
+
+\begin{center}
+   \begin{minipage}{\linewidth}
+      \centering
+      \includegraphics[width=0.72\linewidth]{assets/data_flow_mass.pdf}
+      \captionof{figure}[Flow of lesion views from the CBIS-DDSM case descriptions to
+         the modelling set.]{Flow of lesion views
+         to the data actually modelled. Boxes down the centre give the count surviving
+         each stage. Boxes to the right give the views removed and why. The unit
+         throughout is the lesion view rather than the lesion or the patient, so a
+         lesion imaged in both CC and MLO contributes two rows. The final division is
+         CBIS-DDSM's own train/test.}
+      \label{fig:dataflow}
+   \end{minipage}
+\end{center}
+
+The next chapter reports what came out of this protocol: the features that survived
+filtering, the hyperparameters each grid search selected, the holdout performance of the
+six models and the pairwise tests between them, the contribution of each feature set, the
+structure of the theories Aleph and PyGol induced, and one holdout case followed from
+mammogram to fired rule.

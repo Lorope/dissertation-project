@@ -1,0 +1,502 @@
+\begin{thebibliography}{83}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Aerts et~al.(2014)Aerts, Velazquez, Leijenaar, Parmar, Grossmann, Carvalho, Bussink, Monshouwer, Haibe-Kains, Rietveld, Hoebers, Rietbergen, Leemans, Dekker, Quackenbush, Gillies, and Lambin]{aerts2014}
+Hugo J. W.~L. Aerts, Emmanuel~Rios Velazquez, Ralph T.~H. Leijenaar, Chintan Parmar, Patrick Grossmann, Sara Carvalho, Johan Bussink, Ren{\'e} Monshouwer, Benjamin Haibe-Kains, Derek Rietveld, Frank Hoebers, Michelle~M. Rietbergen, C.~Ren{\'e} Leemans, Andre Dekker, John Quackenbush, Robert~J. Gillies, and Philippe Lambin.
+\newblock Decoding tumour phenotype by noninvasive imaging using a quantitative radiomics approach.
+\newblock \emph{Nature Communications}, 5:\penalty0 4006, 2014.
+\newblock \doi{10.1038/ncomms5006}.
+
+\bibitem[Altman and Bland(1994{\natexlab{a}})]{altman1994ppv}
+Douglas~G. Altman and J.~Martin Bland.
+\newblock Diagnostic tests 2: Predictive values.
+\newblock \emph{BMJ}, 309\penalty0 (6947):\penalty0 102, 1994{\natexlab{a}}.
+\newblock \doi{10.1136/bmj.309.6947.102}.
+
+\bibitem[Altman and Bland(1994{\natexlab{b}})]{altman1994sens}
+Douglas~G. Altman and J.~Martin Bland.
+\newblock Diagnostic tests 1: Sensitivity and specificity.
+\newblock \emph{BMJ}, 308\penalty0 (6943):\penalty0 1552, 1994{\natexlab{b}}.
+\newblock \doi{10.1136/bmj.308.6943.1552}.
+
+\bibitem[Beam et~al.(1996)Beam, Layde, and Sullivan]{beam1996}
+Craig~A. Beam, Peter~M. Layde, and Daniel~C. Sullivan.
+\newblock Variability in the interpretation of screening mammograms by {US} radiologists: Findings from a national sample.
+\newblock \emph{Archives of Internal Medicine}, 156\penalty0 (2):\penalty0 209--213, 1996.
+\newblock \doi{10.1001/archinte.1996.00440020119016}.
+
+\bibitem[Boyd et~al.(2007)Boyd, Guo, Martin, Sun, Stone, Fishell, Jong, Hislop, Chiarelli, Minkin, and Yaffe]{boyd2007}
+Norman~F. Boyd, Helen Guo, Lisa~J. Martin, Limei Sun, Jennifer Stone, Eve Fishell, Roberta~A. Jong, Greg Hislop, Anna Chiarelli, Salomon Minkin, and Martin~J. Yaffe.
+\newblock Mammographic density and the risk and detection of breast cancer.
+\newblock \emph{New England Journal of Medicine}, 356\penalty0 (3):\penalty0 227--236, 2007.
+\newblock \doi{10.1056/NEJMoa062790}.
+
+\bibitem[Bray et~al.(2024)Bray, Laversanne, Sung, Ferlay, Siegel, Soerjomataram, and Jemal]{bray2024}
+Freddie Bray, Mathieu Laversanne, Hyuna Sung, Jacques Ferlay, Rebecca~L. Siegel, Isabelle Soerjomataram, and Ahmedin Jemal.
+\newblock Global cancer statistics 2022: {GLOBOCAN} estimates of incidence and mortality worldwide for 36 cancers in 185 countries.
+\newblock \emph{CA: A Cancer Journal for Clinicians}, 74\penalty0 (3):\penalty0 229--263, 2024.
+\newblock \doi{10.3322/caac.21834}.
+
+\bibitem[Breiman(2001)]{breiman2001}
+Leo Breiman.
+\newblock Random forests.
+\newblock \emph{Machine Learning}, 45\penalty0 (1):\penalty0 5--32, 2001.
+\newblock \doi{10.1023/A:1010933404324}.
+
+\bibitem[Brodersen et~al.(2010)Brodersen, Ong, Stephan, and Buhmann]{brodersen2010}
+Kay~Henning Brodersen, Cheng~Soon Ong, Klaas~Enno Stephan, and Joachim~M. Buhmann.
+\newblock The balanced accuracy and its posterior distribution.
+\newblock In \emph{2010 20th International Conference on Pattern Recognition}, pages 3121--3124, 2010.
+\newblock \doi{10.1109/ICPR.2010.764}.
+
+\bibitem[Buitinck et~al.(2013)Buitinck, Louppe, Blondel, Pedregosa, Mueller, Grisel, Niculae, Prettenhofer, Gramfort, Grobler, Layton, Vanderplas, Joly, Holt, and Varoquaux]{buitinck2013}
+Lars Buitinck, Gilles Louppe, Mathieu Blondel, Fabian Pedregosa, Andreas Mueller, Olivier Grisel, Vlad Niculae, Peter Prettenhofer, Alexandre Gramfort, Jaques Grobler, Robert Layton, Jake Vanderplas, Arnaud Joly, Brian Holt, and Ga{\"e}l Varoquaux.
+\newblock {API} design for machine learning software: Experiences from the scikit-learn project.
+\newblock In \emph{{ECML PKDD} Workshop: Languages for Data Mining and Machine Learning}, pages 108--122, 2013.
+\newblock URL \url{https://arxiv.org/abs/1309.0238}.
+
+\bibitem[Cai et~al.(2023)Cai, Wang, Dan, Li, Fan, Yi, Cui, Jiang, and Li]{cai2023}
+Hongmin Cai, Jinhua Wang, Tingting Dan, Jiao Li, Zhihao Fan, Weiting Yi, Chunyan Cui, Xinhua Jiang, and Li~Li.
+\newblock An online mammography database with biopsy confirmed types.
+\newblock \emph{Scientific Data}, 10:\penalty0 123, 2023.
+\newblock \doi{10.1038/s41597-023-02025-1}.
+
+\bibitem[Chaghazardi et~al.(2023)Chaghazardi, Fallah, and Tamaddoni-Nezhad]{chaghazardi2023}
+Zahra Chaghazardi, Saber Fallah, and Alireza Tamaddoni-Nezhad.
+\newblock Explainable and trustworthy traffic sign detection for safe autonomous driving: An inductive logic programming approach.
+\newblock In \emph{Proceedings of the 39th International Conference on Logic Programming ({ICLP} 2023)}, volume 385 of \emph{Electronic Proceedings in Theoretical Computer Science}, pages 201--212, 2023.
+\newblock \doi{10.4204/EPTCS.385.21}.
+
+\bibitem[Clark et~al.(2013)Clark, Vendt, Smith, Freymann, Kirby, Koppel, Moore, Phillips, Maffitt, Pringle, Tarbox, and Prior]{clark2013}
+Kenneth Clark, Bruce Vendt, Kirk Smith, John Freymann, Justin Kirby, Paul Koppel, Stephen Moore, Stanley Phillips, David Maffitt, Michael Pringle, Lawrence Tarbox, and Fred Prior.
+\newblock The cancer imaging archive ({TCIA}): Maintaining and operating a public information repository.
+\newblock \emph{Journal of Digital Imaging}, 26\penalty0 (6):\penalty0 1045--1057, 2013.
+\newblock \doi{10.1007/s10278-013-9622-7}.
+
+\bibitem[Cortes and Vapnik(1995)]{cortes1995}
+Corinna Cortes and Vladimir Vapnik.
+\newblock Support-vector networks.
+\newblock \emph{Machine Learning}, 20\penalty0 (3):\penalty0 273--297, 1995.
+\newblock \doi{10.1007/BF00994018}.
+
+\bibitem[Cropper and Duman{\v{c}}i{\'c}(2022)]{cropper2022}
+Andrew Cropper and Sebastijan Duman{\v{c}}i{\'c}.
+\newblock Inductive logic programming at 30: A new introduction.
+\newblock \emph{Journal of Artificial Intelligence Research}, 74:\penalty0 765--850, 2022.
+\newblock \doi{10.1613/jair.1.13507}.
+
+\bibitem[Cyrus et~al.(2026)Cyrus, Varghese, and Tamaddoni-Nezhad]{cyrus2026}
+Daniel Cyrus, Dany Varghese, and Alireza Tamaddoni-Nezhad.
+\newblock An inductive logic programming approach for feature-range discovery.
+\newblock In \emph{Learning and Reasoning: {IJCLR} 2024 and {ILP} 2024}, volume 16059 of \emph{Lecture Notes in Computer Science}, pages 203--217. Springer Nature Switzerland, 2026.
+\newblock \doi{10.1007/978-3-032-09087-4_14}.
+\newblock Published online 21 November 2025.
+
+\bibitem[Davison and Hinkley(1997)]{davison1997}
+A.~C. Davison and D.~V. Hinkley.
+\newblock \emph{Bootstrap Methods and Their Application}.
+\newblock Cambridge Series in Statistical and Probabilistic Mathematics. Cambridge University Press, Cambridge, 1997.
+\newblock \doi{10.1017/CBO9780511802843}.
+
+\bibitem[Dietterich(1998)]{dietterich1998}
+Thomas~G. Dietterich.
+\newblock Approximate statistical tests for comparing supervised classification learning algorithms.
+\newblock \emph{Neural Computation}, 10\penalty0 (7):\penalty0 1895--1923, 1998.
+\newblock \doi{10.1162/089976698300017197}.
+
+\bibitem[D'Orsi et~al.(2013)D'Orsi, Sickles, Mendelson, and Morris]{dorsi2013}
+Carl~J. D'Orsi, Edward~A. Sickles, Ellen~B. Mendelson, and Elizabeth~A. Morris.
+\newblock \emph{{ACR BI-RADS} Atlas: Breast Imaging Reporting and Data System}.
+\newblock American College of Radiology, Reston, VA, 5th edition, 2013.
+
+\bibitem[Dougherty et~al.(1995)Dougherty, Kohavi, and Sahami]{dougherty1995}
+James Dougherty, Ron Kohavi, and Mehran Sahami.
+\newblock Supervised and unsupervised discretization of continuous features.
+\newblock In \emph{Machine Learning Proceedings 1995}, pages 194--202. Morgan Kaufmann, 1995.
+\newblock \doi{10.1016/B978-1-55860-377-6.50032-3}.
+
+\bibitem[Efron(1979)]{efron1979}
+Bradley Efron.
+\newblock Bootstrap methods: Another look at the jackknife.
+\newblock \emph{The Annals of Statistics}, 7\penalty0 (1):\penalty0 1--26, 1979.
+\newblock \doi{10.1214/aos/1176344552}.
+
+\bibitem[Efron and Tibshirani(1993)]{efron1993}
+Bradley Efron and Robert~J. Tibshirani.
+\newblock \emph{An Introduction to the Bootstrap}, volume~57 of \emph{Monographs on Statistics and Applied Probability}.
+\newblock Chapman \& Hall/CRC, New York, 1993.
+
+\bibitem[Elmore et~al.(2009)Elmore, Jackson, Abraham, Miglioretti, Carney, Geller, Yankaskas, Kerlikowske, Onega, Rosenberg, Sickles, and Buist]{elmore2009}
+Joann~G. Elmore, Sara~L. Jackson, Linn Abraham, Diana~L. Miglioretti, Patricia~A. Carney, Berta~M. Geller, Bonnie~C. Yankaskas, Karla Kerlikowske, Tracy Onega, Robert~D. Rosenberg, Edward~A. Sickles, and Diana S.~M. Buist.
+\newblock Variability in interpretive performance at screening mammography and radiologists' characteristics associated with accuracy.
+\newblock \emph{Radiology}, 253\penalty0 (3):\penalty0 641--651, 2009.
+\newblock \doi{10.1148/radiol.2533082308}.
+
+\bibitem[Fayyad and Irani(1993)]{fayyad1993}
+Usama~M. Fayyad and Keki~B. Irani.
+\newblock Multi-interval discretization of continuous-valued attributes for classification learning.
+\newblock In \emph{Proceedings of the 13th International Joint Conference on Artificial Intelligence ({IJCAI}-93)}, volume~2, pages 1022--1027. Morgan Kaufmann, 1993.
+
+\bibitem[Fayyad et~al.(1996)Fayyad, Piatetsky-Shapiro, and Smyth]{fayyad1996}
+Usama~M. Fayyad, Gregory Piatetsky-Shapiro, and Padhraic Smyth.
+\newblock From data mining to knowledge discovery: An overview.
+\newblock In Usama~M. Fayyad, Gregory Piatetsky-Shapiro, Padhraic Smyth, and Ramasamy Uthurusamy, editors, \emph{Advances in Knowledge Discovery and Data Mining}, pages 1--34. {AAAI} Press / {MIT} Press, 1996.
+
+\bibitem[Fenton et~al.(2007)Fenton, Taplin, Carney, Abraham, Sickles, D'Orsi, Berns, Cutter, Hendrick, Barlow, and Elmore]{fenton2007}
+Joshua~J. Fenton, Stephen~H. Taplin, Patricia~A. Carney, Linn Abraham, Edward~A. Sickles, Carl D'Orsi, Eric~A. Berns, Gary Cutter, R.~Edward Hendrick, William~E. Barlow, and Joann~G. Elmore.
+\newblock Influence of computer-aided detection on performance of screening mammography.
+\newblock \emph{New England Journal of Medicine}, 356\penalty0 (14):\penalty0 1399--1409, 2007.
+\newblock \doi{10.1056/NEJMoa066099}.
+
+\bibitem[Field and Welsh(2007)]{field2007}
+Christopher~A. Field and A.~H. Welsh.
+\newblock Bootstrapping clustered data.
+\newblock \emph{Journal of the Royal Statistical Society: Series B (Statistical Methodology)}, 69\penalty0 (3):\penalty0 369--390, 2007.
+\newblock \doi{10.1111/j.1467-9868.2007.00593.x}.
+
+\bibitem[Freeman et~al.(2021)Freeman, Geppert, Stinton, Todkill, Johnson, Clarke, and Taylor-Phillips]{freeman2021}
+Karoline Freeman, Julia Geppert, Chris Stinton, Daniel Todkill, Samantha Johnson, Aileen Clarke, and Sian Taylor-Phillips.
+\newblock Use of artificial intelligence for image analysis in breast cancer screening programmes: Systematic review of test accuracy.
+\newblock \emph{BMJ}, 374:\penalty0 n1872, 2021.
+\newblock \doi{10.1136/bmj.n1872}.
+
+\bibitem[Friedman(2001)]{friedman2001}
+Jerome~H. Friedman.
+\newblock Greedy function approximation: A gradient boosting machine.
+\newblock \emph{The Annals of Statistics}, 29\penalty0 (5):\penalty0 1189--1232, 2001.
+\newblock \doi{10.1214/aos/1013203451}.
+
+\bibitem[Friedman and Popescu(2008)]{friedman2008}
+Jerome~H. Friedman and Bogdan~E. Popescu.
+\newblock Predictive learning via rule ensembles.
+\newblock \emph{The Annals of Applied Statistics}, 2\penalty0 (3):\penalty0 916--954, 2008.
+\newblock \doi{10.1214/07-AOAS148}.
+
+\bibitem[Galloway(1975)]{galloway1975}
+Mary~M. Galloway.
+\newblock Texture analysis using gray level run lengths.
+\newblock \emph{Computer Graphics and Image Processing}, 4\penalty0 (2):\penalty0 172--179, 1975.
+\newblock \doi{10.1016/S0146-664X(75)80008-6}.
+
+\bibitem[Garrucho et~al.(2025)Garrucho, Kushibar, Reidel, Joshi, Osuala, et~al.]{garrucho2025}
+Lidia Garrucho, Kaisar Kushibar, Claire-Anne Reidel, Smriti Joshi, Richard Osuala, et~al.
+\newblock A large-scale multicenter breast cancer {DCE-MRI} benchmark dataset with expert segmentations.
+\newblock \emph{Scientific Data}, 12:\penalty0 453, 2025.
+\newblock \doi{10.1038/s41597-025-04707-4}.
+
+\bibitem[Geirhos et~al.(2020)Geirhos, Jacobsen, Michaelis, Zemel, Brendel, Bethge, and Wichmann]{geirhos2020}
+Robert Geirhos, J{\"o}rn-Henrik Jacobsen, Claudio Michaelis, Richard Zemel, Wieland Brendel, Matthias Bethge, and Felix~A. Wichmann.
+\newblock Shortcut learning in deep neural networks.
+\newblock \emph{Nature Machine Intelligence}, 2\penalty0 (11):\penalty0 665--673, 2020.
+\newblock \doi{10.1038/s42256-020-00257-z}.
+
+\bibitem[Gillies et~al.(2016)Gillies, Kinahan, and Hricak]{gillies2016}
+Robert~J. Gillies, Paul~E. Kinahan, and Hedvig Hricak.
+\newblock Radiomics: Images are more than pictures, they are data.
+\newblock \emph{Radiology}, 278\penalty0 (2):\penalty0 563--577, 2016.
+\newblock \doi{10.1148/radiol.2015151169}.
+
+\bibitem[Halling-Brown et~al.(2021)Halling-Brown, Warren, Ward, Lewis, Mackenzie, Wallis, Wilkinson, Given-Wilson, McAvinchey, and Young]{hallingbrown2021}
+Mark~D. Halling-Brown, Lucy~M. Warren, Dominic Ward, Emma Lewis, Alistair Mackenzie, Matthew~G. Wallis, Louise~S. Wilkinson, Rosalind~M. Given-Wilson, Rita McAvinchey, and Kenneth~C. Young.
+\newblock {OPTIMAM} mammography image database: A large-scale resource of mammography images and clinical data.
+\newblock \emph{Radiology: Artificial Intelligence}, 3\penalty0 (1):\penalty0 e200103, 2021.
+\newblock \doi{10.1148/ryai.2020200103}.
+
+\bibitem[Hamilton(2012)]{hamilton_kdd}
+Howard~J. Hamilton.
+\newblock The {KDD} process/overview.
+\newblock {CS}831 Knowledge Discovery in Databases course notes, Department of Computer Science, University of Regina, 2012.
+\newblock URL \url{https://www2.cs.uregina.ca/~dbd/cs831/notes/kdd/1_kdd.html}.
+\newblock Accessed 7 September 2026.
+
+\bibitem[Hanley and McNeil(1982)]{hanley1982}
+James~A. Hanley and Barbara~J. McNeil.
+\newblock The meaning and use of the area under a receiver operating characteristic ({ROC}) curve.
+\newblock \emph{Radiology}, 143\penalty0 (1):\penalty0 29--36, 1982.
+\newblock \doi{10.1148/radiology.143.1.7063747}.
+
+\bibitem[Heath et~al.(2001)Heath, Bowyer, Kopans, Moore, and Kegelmeyer]{heath2001}
+Michael Heath, Kevin Bowyer, Daniel Kopans, Richard Moore, and W.~Philip Kegelmeyer.
+\newblock The digital database for screening mammography.
+\newblock In \emph{Proceedings of the Fifth International Workshop on Digital Mammography}, pages 212--218. Medical Physics Publishing, 2001.
+
+\bibitem[Hocquette and Cropper(2023)]{hocquette2023}
+C{\'e}line Hocquette and Andrew Cropper.
+\newblock Relational program synthesis with numerical reasoning.
+\newblock \emph{Proceedings of the {AAAI} Conference on Artificial Intelligence}, 37\penalty0 (5):\penalty0 6425--6433, 2023.
+\newblock \doi{10.1609/aaai.v37i5.25790}.
+
+\bibitem[King et~al.(1996)King, Muggleton, Srinivasan, and Sternberg]{king1996}
+Ross~D. King, Stephen~H. Muggleton, Ashwin Srinivasan, and Michael J.~E. Sternberg.
+\newblock Structure-activity relationships derived by machine learning: The use of atoms and their bond connectivities to predict mutagenicity by inductive logic programming.
+\newblock \emph{Proceedings of the National Academy of Sciences}, 93\penalty0 (1):\penalty0 438--442, 1996.
+\newblock \doi{10.1073/pnas.93.1.438}.
+
+\bibitem[King et~al.(2004)King, Whelan, Jones, Reiser, Bryant, Muggleton, Kell, and Oliver]{king2004}
+Ross~D. King, Kenneth~E. Whelan, Ffion~M. Jones, Philip G.~K. Reiser, Christopher~H. Bryant, Stephen~H. Muggleton, Douglas~B. Kell, and Stephen~G. Oliver.
+\newblock Functional genomic hypothesis generation and experimentation by a robot scientist.
+\newblock \emph{Nature}, 427\penalty0 (6971):\penalty0 247--252, 2004.
+\newblock \doi{10.1038/nature02236}.
+
+\bibitem[Lambin et~al.(2012)Lambin, Rios-Velazquez, Leijenaar, Carvalho, van Stiphout, Granton, Zegers, Gillies, Boellard, Dekker, and Aerts]{lambin2012}
+Philippe Lambin, Emmanuel Rios-Velazquez, Ralph Leijenaar, Sara Carvalho, Ruud G. P.~M. van Stiphout, Patrick Granton, Catharina M.~L. Zegers, Robert Gillies, Ronald Boellard, Andr{\'e} Dekker, and Hugo J. W.~L. Aerts.
+\newblock Radiomics: Extracting more information from medical images using advanced feature analysis.
+\newblock \emph{European Journal of Cancer}, 48\penalty0 (4):\penalty0 441--446, 2012.
+\newblock \doi{10.1016/j.ejca.2011.11.036}.
+
+\bibitem[L{\aa}ng et~al.(2023)L{\aa}ng, Josefsson, Larsson, Larsson, H{\"o}gberg, Sartor, Hofvind, Andersson, and Rosso]{lang2023}
+Kristina L{\aa}ng, Viktoria Josefsson, Anna-Maria Larsson, Stefan Larsson, Charlotte H{\"o}gberg, Hanna Sartor, Solveig Hofvind, Ingvar Andersson, and Aldana Rosso.
+\newblock Artificial intelligence-supported screen reading versus standard double reading in the {Mammography Screening with Artificial Intelligence} trial ({MASAI}): A clinical safety analysis of a randomised, controlled, non-inferiority, single-blinded, screening accuracy study.
+\newblock \emph{The Lancet Oncology}, 24\penalty0 (8):\penalty0 936--944, 2023.
+\newblock \doi{10.1016/S1470-2045(23)00298-X}.
+
+\bibitem[Lauby-Secretan et~al.(2015)Lauby-Secretan, Scoccianti, Loomis, Benbrahim-Tallaa, Bouvard, Bianchini, and Straif]{laubysecretan2015}
+B{\'e}atrice Lauby-Secretan, Chiara Scoccianti, Dana Loomis, Lamia Benbrahim-Tallaa, V{\'e}ronique Bouvard, Franca Bianchini, and Kurt Straif.
+\newblock Breast-cancer screening --- viewpoint of the {IARC} working group.
+\newblock \emph{New England Journal of Medicine}, 372\penalty0 (24):\penalty0 2353--2358, 2015.
+\newblock \doi{10.1056/NEJMsr1504363}.
+
+\bibitem[Lauciello et~al.(2026)Lauciello, Pasini, Russo, Marinozzi, Bini, and Stefano]{lauciello2026}
+Nicol{\`o} Lauciello, Giovanni Pasini, Giorgio Russo, Franco Marinozzi, Fabiano Bini, and Alessandro Stefano.
+\newblock Machine learning in mammography classification: A radiomics-based evaluation and developments.
+\newblock In \emph{Lecture Notes in Computer Science}, pages 199--209. Springer Nature Switzerland, 2026.
+\newblock \doi{10.1007/978-3-032-11317-7_17}.
+
+\bibitem[Lee et~al.(2017)Lee, Gimenez, Hoogi, Miyake, Gorovoy, and Rubin]{lee2017}
+Rebecca~Sawyer Lee, Francisco Gimenez, Assaf Hoogi, Kanae~Kawai Miyake, Mia Gorovoy, and Daniel~L. Rubin.
+\newblock A curated mammography data set for use in computer-aided detection and diagnosis research.
+\newblock \emph{Scientific Data}, 4:\penalty0 170177, 2017.
+\newblock \doi{10.1038/sdata.2017.177}.
+
+\bibitem[Lehman et~al.(2015)Lehman, Wellman, Buist, Kerlikowske, Tosteson, and Miglioretti]{lehman2015}
+Constance~D. Lehman, Robert~D. Wellman, Diana S.~M. Buist, Karla Kerlikowske, Anna N.~A. Tosteson, and Diana~L. Miglioretti.
+\newblock Diagnostic accuracy of digital screening mammography with and without computer-aided detection.
+\newblock \emph{JAMA Internal Medicine}, 175\penalty0 (11):\penalty0 1828--1837, 2015.
+\newblock \doi{10.1001/jamainternmed.2015.5231}.
+
+\bibitem[Liberman et~al.(1998)Liberman, Abramson, Squires, Glassman, Morris, and Dershaw]{liberman1998}
+L.~Liberman, A.~F. Abramson, F.~B. Squires, J.~R. Glassman, E.~A. Morris, and D.~D. Dershaw.
+\newblock The breast imaging reporting and data system: Positive predictive value of mammographic features and final assessment categories.
+\newblock \emph{AJR American Journal of Roentgenology}, 171\penalty0 (1):\penalty0 35--40, 1998.
+\newblock \doi{10.2214/ajr.171.1.9648759}.
+
+\bibitem[Logan et~al.(2023)Logan, Kennedy, and Catchpoole]{logan2023}
+Joe Logan, Paul~J. Kennedy, and Daniel Catchpoole.
+\newblock A review of the machine learning datasets in mammography, their adherence to the {FAIR} principles and the outlook for the future.
+\newblock \emph{Scientific Data}, 10:\penalty0 595, 2023.
+\newblock \doi{10.1038/s41597-023-02430-6}.
+
+\bibitem[Lokaj et~al.(2024)Lokaj, Pugliese, Kinkel, Lovis, and Schmid]{lokaj2024}
+Belinda Lokaj, Marie-Th{\'e}r{\`e}se Pugliese, Karen Kinkel, Christian Lovis, and Jérôme Schmid.
+\newblock Barriers and facilitators of artificial intelligence conception and implementation for breast imaging diagnosis in clinical practice: A scoping review.
+\newblock \emph{European Radiology}, 34\penalty0 (3):\penalty0 2096--2109, 2024.
+
+\bibitem[Mariotti et~al.(2025)Mariotti, Agostini, Borgheresi, Marchegiani, Zannotti, Giacomelli, Pierpaoli, Tola, Galiffa, and Giovagnoni]{mariotti2025}
+Francesco Mariotti, Andrea Agostini, Alessandra Borgheresi, Marzia Marchegiani, Alice Zannotti, Gloria Giacomelli, Luca Pierpaoli, Elisabetta Tola, Elena Galiffa, and Andrea Giovagnoni.
+\newblock Insights into radiomics: A comprehensive review for beginners.
+\newblock \emph{Clinical and Translational Oncology}, 27\penalty0 (11):\penalty0 4091--4102, 2025.
+\newblock \doi{10.1007/s12094-025-03939-5}.
+
+\bibitem[Marmot et~al.(2013)Marmot, Altman, Cameron, Dewar, Thompson, and Wilcox]{marmot2013}
+M.~G. Marmot, D.~G. Altman, D.~A. Cameron, J.~A. Dewar, S.~G. Thompson, and M.~Wilcox.
+\newblock The benefits and harms of breast cancer screening: An independent review.
+\newblock \emph{British Journal of Cancer}, 108\penalty0 (11):\penalty0 2205--2240, 2013.
+\newblock \doi{10.1038/bjc.2013.177}.
+
+\bibitem[McKinney et~al.(2020)McKinney, Sieniek, Godbole, Godwin, Antropova, Ashrafian, Back, Chesus, Corrado, Darzi, Etemadi, Garcia-Vicente, Gilbert, Halling-Brown, Hassabis, et~al.]{mckinney2020}
+Scott~Mayer McKinney, Marcin Sieniek, Varun Godbole, Jonathan Godwin, Natasha Antropova, Hutan Ashrafian, Trevor Back, Mary Chesus, Greg~S. Corrado, Ara Darzi, Mozziyar Etemadi, Florencia Garcia-Vicente, Fiona~J. Gilbert, Mark Halling-Brown, Demis Hassabis, et~al.
+\newblock International evaluation of an {AI} system for breast cancer screening.
+\newblock \emph{Nature}, 577\penalty0 (7788):\penalty0 89--94, 2020.
+\newblock \doi{10.1038/s41586-019-1799-6}.
+
+\bibitem[McNemar(1947)]{mcnemar1947}
+Quinn McNemar.
+\newblock Note on the sampling error of the difference between correlated proportions or percentages.
+\newblock \emph{Psychometrika}, 12\penalty0 (2):\penalty0 153--157, 1947.
+\newblock \doi{10.1007/BF02295996}.
+
+\bibitem[Moreira et~al.(2012)Moreira, Amaral, Domingues, Cardoso, Cardoso, and Cardoso]{moreira2012}
+In{\^e}s~C. Moreira, Igor Amaral, In{\^e}s Domingues, Ant{\'o}nio Cardoso, Maria~Jo{\~a}o Cardoso, and Jaime~S. Cardoso.
+\newblock {INbreast}: Toward a full-field digital mammographic database.
+\newblock \emph{Academic Radiology}, 19\penalty0 (2):\penalty0 236--248, 2012.
+\newblock \doi{10.1016/j.acra.2011.09.014}.
+
+\bibitem[Muggleton(1991)]{muggleton1991}
+Stephen Muggleton.
+\newblock Inductive logic programming.
+\newblock \emph{New Generation Computing}, 8\penalty0 (4):\penalty0 295--318, 1991.
+\newblock \doi{10.1007/BF03037089}.
+
+\bibitem[Muggleton(1995)]{muggleton1995}
+Stephen Muggleton.
+\newblock Inverse entailment and {Progol}.
+\newblock \emph{New Generation Computing}, 13\penalty0 (3--4):\penalty0 245--286, 1995.
+\newblock \doi{10.1007/BF03037227}.
+
+\bibitem[Muggleton and De~Raedt(1994)]{muggleton1994}
+Stephen Muggleton and Luc De~Raedt.
+\newblock Inductive logic programming: Theory and methods.
+\newblock \emph{The Journal of Logic Programming}, 19--20:\penalty0 629--679, 1994.
+\newblock \doi{10.1016/0743-1066(94)90035-3}.
+
+\bibitem[Navas-Palencia(2020)]{Navas-Palencia2020OptBinning}
+Guillermo Navas-Palencia.
+\newblock Optimal binning: mathematical programming formulation.
+\newblock \emph{arXiv preprint arXiv:2001.08025}, abs/2001.08025, 2020.
+\newblock URL \url{http://arxiv.org/abs/2001.08025}.
+
+\bibitem[Parmar et~al.(2015)Parmar, Grossmann, Bussink, Lambin, and Aerts]{parmar2015}
+Chintan Parmar, Patrick Grossmann, Johan Bussink, Philippe Lambin, and Hugo J. W.~L. Aerts.
+\newblock Machine learning methods for quantitative radiomic biomarkers.
+\newblock \emph{Scientific Reports}, 5:\penalty0 13087, 2015.
+\newblock \doi{10.1038/srep13087}.
+
+\bibitem[Pedregosa et~al.(2011)Pedregosa, Varoquaux, Gramfort, Michel, Thirion, Grisel, Blondel, Prettenhofer, Weiss, Dubourg, Vanderplas, Passos, Cournapeau, Brucher, Perrot, and Duchesnay]{pedregosa2011}
+Fabian Pedregosa, Ga{\"e}l Varoquaux, Alexandre Gramfort, Vincent Michel, Bertrand Thirion, Olivier Grisel, Mathieu Blondel, Peter Prettenhofer, Ron Weiss, Vincent Dubourg, Jake Vanderplas, Alexandre Passos, David Cournapeau, Matthieu Brucher, Matthieu Perrot, and {\'E}douard Duchesnay.
+\newblock Scikit-learn: Machine learning in {Python}.
+\newblock \emph{Journal of Machine Learning Research}, 12:\penalty0 2825--2830, 2011.
+
+\bibitem[Prokhorenkova et~al.(2018)Prokhorenkova, Gusev, Vorobev, Dorogush, and Gulin]{prokhorenkova2018}
+Liudmila Prokhorenkova, Gleb Gusev, Aleksandr Vorobev, Anna~Veronika Dorogush, and Andrey Gulin.
+\newblock {CatBoost}: Unbiased boosting with categorical features.
+\newblock In \emph{Advances in Neural Information Processing Systems 31 ({NeurIPS} 2018)}, 2018.
+\newblock URL \url{https://arxiv.org/abs/1706.09516}.
+
+\bibitem[Riguzzi and Srinivasan()]{riguzzi_aleph_swi}
+Fabrizio Riguzzi and Ashwin Srinivasan.
+\newblock {A}leph: {SWI-Prolog} port.
+\newblock URL \url{https://github.com/friguzzi/aleph}.
+\newblock SWI-Prolog pack, version X.Y.Z (commit abc1234).
+
+\bibitem[Rizzo et~al.(2018)Rizzo, Botta, Raimondi, Origgi, Fanciullo, Morganti, and Bellomi]{rizzo2018}
+Stefania Rizzo, Francesca Botta, Sara Raimondi, Daniela Origgi, Cristiana Fanciullo, Alessio~Giuseppe Morganti, and Massimo Bellomi.
+\newblock Radiomics: The facts and the challenges of image analysis.
+\newblock \emph{European Radiology Experimental}, 2\penalty0 (1):\penalty0 36, 2018.
+\newblock \doi{10.1186/s41747-018-0068-z}.
+
+\bibitem[Rodriguez-Ruiz et~al.(2019)Rodriguez-Ruiz, L{\aa}ng, Gubern-Merida, Broeders, Gennaro, Clauser, Helbich, Chevalier, Tan, Mertelmeier, Wallis, Andersson, Zackrisson, Mann, and Sechopoulos]{rodriguezruiz2019}
+Alejandro Rodriguez-Ruiz, Kristina L{\aa}ng, Albert Gubern-Merida, Mireille Broeders, Gisella Gennaro, Paola Clauser, Thomas~H. Helbich, Margarita Chevalier, Tao Tan, Thomas Mertelmeier, Matthew~G. Wallis, Ingvar Andersson, Sophia Zackrisson, Ritse~M. Mann, and Ioannis Sechopoulos.
+\newblock Stand-alone artificial intelligence for breast cancer detection in mammography: Comparison with 101 radiologists.
+\newblock \emph{JNCI: Journal of the National Cancer Institute}, 111\penalty0 (9):\penalty0 916--922, 2019.
+\newblock \doi{10.1093/jnci/djy222}.
+
+\bibitem[Santinha et~al.(2025)Santinha, Pinto~dos Santos, Laqua, Visser, Groot~Lipman, Dietzel, Kotter, Element, Klontzas, Cuocolo, Gitto, and Akinci~D'Antonoli]{santinha2025}
+Jo{\~a}o Santinha, Daniel Pinto~dos Santos, Fabian Laqua, Jacob~J. Visser, Kevin B.~W. Groot~Lipman, Matthias Dietzel, Elmar Kotter, Luis Element, Michail~E. Klontzas, Renato Cuocolo, Salvatore Gitto, and Tugba Akinci~D'Antonoli.
+\newblock {ESR} essentials: Radiomics---practice recommendations by the {European Society of Medical Imaging Informatics}.
+\newblock \emph{European Radiology}, 35\penalty0 (3):\penalty0 1122--1132, 2025.
+\newblock \doi{10.1007/s00330-024-11093-9}.
+
+\bibitem[Sawyer-Lee et~al.(2016)Sawyer-Lee, Gimenez, Hoogi, and Rubin]{lee2016tcia}
+Rebecca Sawyer-Lee, Francisco Gimenez, Assaf Hoogi, and Daniel Rubin.
+\newblock Curated breast imaging subset of digital database for screening mammography ({CBIS-DDSM}).
+\newblock Data set, The Cancer Imaging Archive, 2016.
+\newblock \doi{10.7937/K9/TCIA.2016.7O02S9CY}. Licensed under {CC} {BY} 3.0. Accessed 7 September 2026.
+
+\bibitem[Shapiro(2005)]{shapiro2005}
+Howard~M. Shapiro.
+\newblock \emph{Practical Flow Cytometry}.
+\newblock John Wiley \& Sons, Hoboken, NJ, 4th edition, 2005.
+\newblock \doi{10.1002/0471722731}.
+
+\bibitem[Singh et~al.(2021)Singh, Nasseri, Tan, Tang, and Yu]{singh2021}
+Chandan Singh, Keyan Nasseri, Yan~Shuo Tan, Tiffany Tang, and Bin Yu.
+\newblock imodels: A {Python} package for fitting interpretable models.
+\newblock \emph{Journal of Open Source Software}, 6\penalty0 (61):\penalty0 3192, 2021.
+\newblock \doi{10.21105/joss.03192}.
+
+\bibitem[Srinivasan(2001)]{srinivasan2001}
+Ashwin Srinivasan.
+\newblock The {Aleph} manual.
+\newblock Technical report, Machine Learning at the Computing Laboratory, Oxford University, 2001.
+\newblock URL \url{https://www.cs.ox.ac.uk/activities/programinduction/Aleph/aleph.html}.
+
+\bibitem[Srinivasan and Camacho(1999)]{srinivasan1999}
+Ashwin Srinivasan and Rui Camacho.
+\newblock Numerical reasoning with an {ILP} system capable of lazy evaluation and customised search.
+\newblock \emph{The Journal of Logic Programming}, 40\penalty0 (2--3):\penalty0 185--213, 1999.
+\newblock \doi{10.1016/S0743-1066(99)00018-7}.
+
+\bibitem[Srinivasan et~al.(1996)Srinivasan, Muggleton, Sternberg, and King]{srinivasan1996}
+Ashwin Srinivasan, Stephen~H. Muggleton, Michael J.~E. Sternberg, and Ross~D. King.
+\newblock Theories for mutagenicity: A study in first-order and feature-based induction.
+\newblock \emph{Artificial Intelligence}, 85\penalty0 (1--2):\penalty0 277--299, 1996.
+\newblock \doi{10.1016/0004-3702(95)00122-0}.
+
+\bibitem[Stefano et~al.(2025)Stefano, Bini, Giovagnoli, Dimarco, Lauciello, Narbonese, Pasini, Marinozzi, Russo, and D'Angelo]{stefano2025}
+Alessandro Stefano, Fabiano Bini, Eleonora Giovagnoli, Mariangela Dimarco, Nicol{\`o} Lauciello, Daniela Narbonese, Giovanni Pasini, Franco Marinozzi, Giorgio Russo, and Ildebrando D'Angelo.
+\newblock Comparative evaluation of machine learning-based radiomics and deep learning for breast lesion classification in mammography.
+\newblock \emph{Diagnostics}, 15\penalty0 (8):\penalty0 953, 2025.
+\newblock \doi{10.3390/diagnostics15080953}.
+
+\bibitem[{SWI-Prolog contributors}()]{janus}
+{SWI-Prolog contributors}.
+\newblock {janus}: bi-directional {Python} interface for {SWI-Prolog}.
+\newblock URL \url{https://github.com/SWI-Prolog/packages-swipy}.
+\newblock SWI-Prolog package \texttt{packages-swipy}.
+
+\bibitem[Sánchez-Femat et~al.(2025)Sánchez-Femat, Galván-Tejada, Galván-Tejada, Gamboa-Rosales, Luna-García, Flores-Chaires, Saldívar-Pérez, Reveles-Martínez, and Celaya-Padilla]{data10110179}
+Erika Sánchez-Femat, Carlos~E. Galván-Tejada, Jorge~I. Galván-Tejada, Hamurabi Gamboa-Rosales, Huizilopoztli Luna-García, Luis~Alberto Flores-Chaires, Javier Saldívar-Pérez, Rafael Reveles-Martínez, and José~M. Celaya-Padilla.
+\newblock Cbis-ddsm-r: A curated radiomic feature dataset for breast cancer classification.
+\newblock \emph{Data}, 10\penalty0 (11), 2025.
+\newblock ISSN 2306-5729.
+\newblock \doi{10.3390/data10110179}.
+\newblock URL \url{https://www.mdpi.com/2306-5729/10/11/179}.
+
+\bibitem[Tekol and {contributors}(2020)]{pyswip}
+Yüce Tekol and {contributors}.
+\newblock {PySwip}: {Python} -- {SWI-Prolog} bridge, 2020.
+\newblock URL \url{https://github.com/yuce/pyswip}.
+
+\bibitem[van Griethuysen et~al.(2017)van Griethuysen, Fedorov, Parmar, Hosny, Aucoin, Narayan, Beets-Tan, Fillion-Robin, Pieper, and Aerts]{griethuysen2017}
+Joost J.~M. van Griethuysen, Andriy Fedorov, Chintan Parmar, Ahmed Hosny, Nicole Aucoin, Vivek Narayan, Regina G.~H. Beets-Tan, Jean-Christophe Fillion-Robin, Steve Pieper, and Hugo J. W.~L. Aerts.
+\newblock Computational radiomics system to decode the radiographic phenotype.
+\newblock \emph{Cancer Research}, 77\penalty0 (21):\penalty0 e104--e107, 2017.
+\newblock \doi{10.1158/0008-5472.CAN-17-0339}.
+
+\bibitem[Varghese et~al.(2023{\natexlab{a}})Varghese, Bauer, and Tamaddoni-Nezhad]{varghese2023neuro}
+Dany Varghese, Roman Bauer, and Alireza Tamaddoni-Nezhad.
+\newblock Few-shot learning of diagnostic rules for neurodegenerative diseases using inductive logic programming.
+\newblock In \emph{Lecture Notes in Computer Science}, pages 109--123. Springer, 2023{\natexlab{a}}.
+\newblock \doi{10.1007/978-3-031-49299-0_8}.
+
+\bibitem[Varghese et~al.(2023{\natexlab{b}})Varghese, Patel, Krause, and Tamaddoni-Nezhad]{varghese2023plant}
+Dany Varghese, Uzma Patel, Paul Krause, and Alireza Tamaddoni-Nezhad.
+\newblock Few-shot learning for plant disease classification using {ILP}.
+\newblock In \emph{Communications in Computer and Information Science}, pages 321--336. Springer, 2023{\natexlab{b}}.
+\newblock \doi{10.1007/978-3-031-35641-4_26}.
+
+\bibitem[Varghese et~al.(2024)Varghese, Barroso-Bergada, Bohan, and Tamaddoni-Nezhad]{varghese2024}
+Dany Varghese, Didac Barroso-Bergada, David~A. Bohan, and Alireza Tamaddoni-Nezhad.
+\newblock Efficient abductive learning of microbial interactions using meta inverse entailment.
+\newblock In \emph{Inductive Logic Programming ({ILP} 2022)}, Lecture Notes in Computer Science, pages 127--141. Springer, 2024.
+\newblock \doi{10.1007/978-3-031-55630-2_10}.
+
+\bibitem[Wang et~al.(2025)Wang, Hu, and Wang]{wang2025}
+Yixin Wang, Zongtao Hu, and Hongzhi Wang.
+\newblock The clinical implications and interpretability of computational medical imaging (radiomics) in brain tumors.
+\newblock \emph{Insights into Imaging}, 16\penalty0 (1), 2025.
+\newblock \doi{10.1186/s13244-025-01950-6}.
+
+\bibitem[Wielemaker et~al.(2012)Wielemaker, Schrijvers, Triska, and Lager]{wielemaker2012}
+Jan Wielemaker, Tom Schrijvers, Markus Triska, and Torbj{\"o}rn Lager.
+\newblock {SWI-Prolog}.
+\newblock \emph{Theory and Practice of Logic Programming}, 12\penalty0 (1--2):\penalty0 67--96, 2012.
+\newblock \doi{10.1017/S1471068411000494}.
+
+\bibitem[Zhang et~al.(2017)Zhang, Oikonomou, Wong, Haider, and Khalvati]{zhang2017}
+Yucheng Zhang, Anastasia Oikonomou, Alexander Wong, Masoom~A. Haider, and Farzad Khalvati.
+\newblock Radiomics-based prognosis analysis for non-small cell lung cancer.
+\newblock \emph{Scientific Reports}, 7:\penalty0 46349, 2017.
+\newblock \doi{10.1038/srep46349}.
+
+\bibitem[Zwanenburg et~al.(2020)Zwanenburg, Valli{\`e}res, Abdalah, Aerts, Andrearczyk, Apte, Ashrafinia, Bakas, Beukinga, Boellaard, et~al.]{zwanenburg2020}
+Alex Zwanenburg, Martin Valli{\`e}res, Mahmoud~A. Abdalah, Hugo J. W.~L. Aerts, Vincent Andrearczyk, Aditya Apte, Saeed Ashrafinia, Spyridon Bakas, Roelof~J. Beukinga, Ronald Boellaard, et~al.
+\newblock The image biomarker standardization initiative: Standardized quantitative radiomics for high-throughput image-based phenotyping.
+\newblock \emph{Radiology}, 295\penalty0 (2):\penalty0 328--338, 2020.
+\newblock \doi{10.1148/radiol.2020191145}.
+
+\end{thebibliography}

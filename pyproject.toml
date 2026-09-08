@@ -47,6 +47,7 @@ roc_analysis = "dissertation_project.experiment.analysis.roc_analysis:main"
 binning_analysis = "dissertation_project.experiment.analysis.binning_analysis:main"
 explain_example = "dissertation_project.experiment.analysis.explain_example:main"
 correlation_analysis = "dissertation_project.experiment.analysis.correlation_analysis:main"
+pipeline_diagram = "dissertation_project.experiment.analysis.pipeline_diagram:main"
 roi_audit = "dissertation_project.experiment.roi_audit:main"
 
 [tool.uv]

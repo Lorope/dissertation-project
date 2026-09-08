@@ -1,0 +1,898 @@
+% !TEX root = main_updated.tex
+
+\newcolumntype{R}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\chapter{Secondary data usage checklist}
+\label{app:data-usage}
+\setcounter{page}{1}
+
+\includepdf[pages=-, width=\textwidth, pagecommand={\thispagestyle{fancy}}]{assets/data_usage_checklist_signed.pdf}
+
+\chapter{Implementation details}
+\label{app:implementation}
+\setcounter{page}{1}
+
+This appendix gives the implementation details of the experiment described in Chapter 3.
+All the modules mentioned are in the \texttt{dissertation\_\allowbreak{}project} package
+of the project repository.
+
+\section{Scikit-learn estimators API and model wrappers}
+\label{app:sklearn-compat}
+
+All the models and all the feature-engineering steps follow the scikit-learn estimator
+interface \citep{buitinck2013}, as described in
+Section~\ref{sec:estimators-implementation}. Hyperparameters are stored by the
+constructor without modification, \texttt{fit} learns from the data and stores the result
+in attributes ending in an underscore, and \texttt{transform} or \texttt{predict} then
+applies that state to new data. Grid search uses \texttt{clone} to rebuild the estimator
+from \texttt{get\_\allowbreak{}params} before every fit, and any setting that
+\texttt{get\_\allowbreak{}params} does not return is replaced by the wrapped library's
+default.
+
+The CatBoost and RuleFit wrappers take their settings as keyword arguments and pass them
+on to the underlying library unchanged. The default \texttt{get\_\allowbreak{}params}
+does not return keyword arguments. A mixin makes \texttt{get\_\allowbreak{}params} and
+\texttt{set\_\allowbreak{}params} read from and write to the collected dictionary
+instead.
+
+The OptBinning wrapper in Section~\ref{app:transformers} overrides the same two methods
+for the arguments it passes on to OptBinning. For Aleph and PyGol every search setting is
+a named constructor argument, and the \texttt{aleph\_\allowbreak{}set} directives written
+into a program are generated from these arguments at fit time.
+
+Fitted state is checked with \texttt{check\_\allowbreak{}is\_\allowbreak{}fitted} before
+it is used, the classes seen at fit time are stored in \texttt{classes\_}, and every step
+stores the column names it received in
+\texttt{feature\_\allowbreak{}names\_\allowbreak{}in\_}.
+
+Four of the six models are wrapped: CatBoost, RuleFit, Aleph and PyGol. Each wrapper
+reads the columns it works with from the data it receives at fit time, so the same
+pipeline runs on the full feature set, on the radiomics features alone and on the
+clinical features alone without any change to the model. The CatBoost wrapper identifies
+the categorical columns from the column types of the incoming frame. The RuleFit wrapper
+stores the column names it receives and passes them on as
+\texttt{feature\_\allowbreak{}names}, so the rules refer to columns by name rather than
+by position, and it puts the columns back into the fit-time order before every
+prediction. The Aleph wrapper is given the list of all 102 radiomics features so that it
+can declare one body mode per feature, but only the 16 that survive the filters reach it,
+so the program constructor is given the intersection of the two. When the clinical
+features are switched off, it also leaves out the clinical mode declarations,
+determinations and facts. PyGol by default takes the first label in sorted order as the
+positive class, which for these labels is \texttt{BENIGN}. The wrapper sets the malignant
+class as the positive class instead, and the minimum-positive and maximum-negative
+constraints described in Section~\ref{sec:search-grids} are counted against this class.
+
+\section{Transformers}
+\label{app:transformers}
+
+Table~\ref{tab:transformers} lists the feature-engineering steps. All of them are
+implemented in \texttt{transforms.py}, apart from the scaler, which is scikit-learn's
+\texttt{MinMaxScaler} with its output set to pandas. Every step takes a pandas DataFrame
+and returns one, and a step given anything other than a DataFrame raises an error. Each
+step defines \texttt{get\_\allowbreak{}feature\_\allowbreak{}names\_\allowbreak{}out},
+except for the multi-hot encoder, whose output columns depend on the data.
+
+\begin{center}
+   \footnotesize
+   \setlength{\tabcolsep}{4pt}
+   \begin{tabular}{R{0.12\linewidth} R{0.29\linewidth} R{0.26\linewidth} R{0.23\linewidth}}
+      \textbf{Step} & \textbf{Class} & \textbf{Learned at fit} & \textbf{Transform} \\
+      \hline
+      select & \texttt{FeatureSetSelector} & the radiomics block, the clinical block, and the columns to keep for the requested feature set & keeps those columns \\
+      threshold & \texttt{RobustCOVThreshold} & the interquartile range over the absolute median of every numeric column, and the columns at or below $\tau$ & drops them, and non-numeric columns pass through \\
+      corr\_filter & \texttt{HighCorrelationFilter} & the absolute Spearman correlation matrix, the groups correlated at or above $\gamma$, and one representative per group, the earliest column & drops the other members of each group \\
+      binner & \texttt{DynamicBinningProcess} & an OptBinning \texttt{BinningProcess} over the numeric columns present at fit time, at most five bins each & replaces each numeric value by its level; categorical columns pass through \\
+      onehot & \texttt{MultiHotEncoder} & the vocabulary of every non-numeric column, splitting compound values on the hyphen & one 0/1 column per value, several of them set for a compound value \\
+      scaler & \texttt{MinMaxScaler} & the minimum and maximum of every column & rescales every column to $[0, 1]$ \\
+   \end{tabular}
+   \captionof{table}[Feature-engineering steps, what each learns at fit time and what its transform does.]{Feature-engineering steps in pipeline order, with what each one learns at fit time and what its transform does. Which steps each model receives is given in Table~\ref{tab:registry}.}
+   \label{tab:transformers}
+\end{center}
+
+The numeric columns the binner discretises are the ones that survive the two filters,
+which are only known once the filters have been fitted on the training rows of a fold.
+\texttt{DynamicBinningProcess} reads its list of variables from the columns present at
+fit time, leaves the categorical clinical columns untouched, and passes only the numeric
+columns to OptBinning's \texttt{BinningProcess} along with the target.
+
+The multi-hot encoder handles the compound clinical values described in
+Section~\ref{sec:encoding}. A value such as \texttt{ILL\_\allowbreak{}DEFINED-SPICULATED}
+is split on the hyphen and each part becomes its own 0/1 column, so a view with two
+margin descriptors has two columns set.
+
+\section{Pipeline composition}
+\label{app:pipeline}
+
+Pipelines are built by \texttt{make\_\allowbreak{}pipeline} from a registry which
+records, for each model, which preprocessing steps it needs (Table~\ref{tab:registry}).
+The steps are added in a fixed order, and whether each one is included depends on the
+model and on the feature set:
+
+\begin{enumerate}
+   \item \texttt{select}, always included. Keeps the requested feature sets.
+   \item \texttt{threshold} and \texttt{corr\_filter}, only when the radiomics features are used. These are the dispersion and correlation filters from Section~\ref{sec:feature-selection}, fixed at $\tau = 0.1$ and $\gamma = 0.9$.
+   \item \texttt{binner}. OptBinning with at most five bins per numeric feature, with the clinical columns declared as categorical so that they are passed through. This step is required for Aleph and PyGol and, in all of the reported runs, applied to every model (Section~\ref{sec:encoding}).
+   \item \texttt{onehot}, for RuleFit, the random forest and the SVC. Multi-hot encoding of every non-numeric column. It is not applied to CatBoost, Aleph or PyGol.
+   \item \texttt{scaler}, for the SVC only. Min-max scaling to $[0, 1]$.
+   \item \texttt{clf}, the model itself.
+\end{enumerate}
+
+\begin{center}
+   \footnotesize
+   \begin{tabular}{l c c c}
+      \textbf{Model} & \textbf{Requires binning} & \textbf{One-hot encoding} & \textbf{Scaling} \\
+      \hline
+      Aleph         & yes & no  & no  \\
+      PyGol         & yes & no  & no  \\
+      CatBoost      & no  & no  & no  \\
+      RuleFit       & no  & yes & no  \\
+      Random Forest & no  & yes & no  \\
+      SVC           & no  & yes & yes \\
+   \end{tabular}
+   \captionof{table}[The model registry used by the pipeline builder.]{The model registry used by the pipeline builder. Binning is required by the ILP models and was applied to every model in the reported runs. One-hot encoding and scaling are only added for the models which need numeric input.}
+   \label{tab:registry}
+\end{center}
+
+Cross-validation clones and refits the whole pipeline on each fold, so all of these steps
+are fitted on the training rows of the fold only. Figure~\ref{fig:pipeline-diagrams}
+shows scikit-learn's rendering of three of the fitted pipelines: the Aleph pipeline on
+the full feature set, the same pipeline on the clinical features only, where the two
+radiomics filters are absent, and the SVC pipeline, with multi-hot encoding and scaling.
+
+\begin{center}
+   \begin{minipage}[t]{0.45\linewidth}
+      \centering
+      \includegraphics[width=\linewidth]{assets/pipeline_aleph_cli_rad.png}\\
+      (a) Aleph, both feature sets
+   \end{minipage}\hfill
+   \begin{minipage}[t]{0.45\linewidth}
+      \centering
+      \includegraphics[width=\linewidth]{assets/pipeline_aleph_cli.png}\\
+      (b) Aleph, clinical features only
+   \end{minipage}\\[1em]
+   \begin{minipage}[t]{0.45\linewidth}
+      \centering
+      \includegraphics[width=\linewidth]{assets/pipeline_svc_cli_rad.png}\\
+      (c) SVC, both feature sets
+   \end{minipage}
+   \captionof{figure}[scikit-learn's rendering of three fitted pipelines.]{scikit-learn's HTML representation of three fitted pipelines, rendered from the saved models. (a) Aleph on both feature sets, which is also the pipeline used for PyGol. (b) Aleph on the clinical features only, where the two radiomics filters are omitted. (c) The SVC on both feature sets, the longest pipeline, with multi-hot encoding and min-max scaling before the classifier. Each box is one step, named by its class, and the blue colouring marks a fitted estimator.}
+   \label{fig:pipeline-diagrams}
+\end{center}
+
+\section{The generated Aleph program}
+\label{app:aleph-program}
+
+Every call to \texttt{fit} writes a complete Aleph program from the binned training data
+and runs it in SWI-Prolog. The listing below is the program for the configuration
+selected by the grid search (Table~\ref{tab:hyperparams}), generated from the full
+training set and shortened where blocks repeat. The settings come first, then the head
+mode and one body mode per feature, then the determinations which link each feature
+predicate to the target. The background knowledge starts with the type definitions, which
+list every value a feature can take, followed by one block of facts for each lesion view.
+The program ends with the positive and negative examples. The clinical modes are a fixed
+template shared between the mass and calcification runs, so predicates such as
+\texttt{calc\_\allowbreak{}type} are declared although a mass-only program has no facts
+for them. Compound clinical values are split into one fact per part, and the
+\texttt{modeb(*, \ldots)} declarations for these predicates allow a clause to test more
+than one of them.
+
+\begin{Verbatim}[breaklines=true,breakindent=1.5em,baselinestretch=1,vspace=0pt,fontsize=\footnotesize]
+:- use_module(aleph).
+:- aleph.
+
+% Settings
+:- aleph_set(evalfn, compression).
+:- aleph_set(search, heuristic).
+:- aleph_set(clauselength, 5).
+:- aleph_set(verbosity, 1).
+:- aleph_set(noise, 30).
+:- aleph_set(minpos, 8).
+:- aleph_set(minscore, -inf).
+:- aleph_set(minacc, 0.65).
+:- aleph_set(i, 2).
+
+:- modeh(1, malignant(+lesion)).
+
+:- modeb(1, breast_laterality(+lesion, #breast_laterality)).
+:- modeb(1, breast_density(+lesion, #int)).
+:- modeb(1, abnormality_type(+lesion, #abnormality_type)).
+:- modeb(1, subtlety(+lesion, #int)).
+:- modeb(1, image_view(+lesion, #image_view)).
+:- modeb(*, calc_type(+lesion, #calc_type)).
+:- modeb(*, calc_dist(+lesion, #calc_dist)).
+:- modeb(*, mass_shape(+lesion, #mass_shape)).
+:- modeb(*, mass_margins(+lesion, #mass_margins)).
+
+:- modeb(1, original_shape2D_Elongation(+lesion, #original_shape2D_Elongation)).
+:- modeb(1, original_shape2D_MajorAxisLength(+lesion, #original_shape2D_MajorAxisLength)).
+:- modeb(1, original_shape2D_PerimeterSurfaceRatio(+lesion, #original_shape2D_PerimeterSurfaceRatio)).
+:- modeb(1, original_shape2D_Sphericity(+lesion, #original_shape2D_Sphericity)).
+:- modeb(1, original_firstorder_10Percentile(+lesion, #original_firstorder_10Percentile)).
+:- modeb(1, original_firstorder_Entropy(+lesion, #original_firstorder_Entropy)).
+:- modeb(1, original_firstorder_Kurtosis(+lesion, #original_firstorder_Kurtosis)).
+:- modeb(1, original_firstorder_Skewness(+lesion, #original_firstorder_Skewness)).
+:- modeb(1, original_glcm_ClusterShade(+lesion, #original_glcm_ClusterShade)).
+:- modeb(1, original_glcm_Contrast(+lesion, #original_glcm_Contrast)).
+:- modeb(1, original_gldm_GrayLevelNonUniformity(+lesion, #original_gldm_GrayLevelNonUniformity)).
+:- modeb(1, original_glrlm_LongRunHighGrayLevelEmphasis(+lesion, #original_glrlm_LongRunHighGrayLevelEmphasis)).
+:- modeb(1, original_glrlm_RunEntropy(+lesion, #original_glrlm_RunEntropy)).
+:- modeb(1, original_glrlm_RunLengthNonUniformity(+lesion, #original_glrlm_RunLengthNonUniformity)).
+:- modeb(1, original_ngtdm_Busyness(+lesion, #original_ngtdm_Busyness)).
+:- modeb(1, original_ngtdm_Contrast(+lesion, #original_ngtdm_Contrast)).
+
+:- determination(malignant/1, breast_laterality/2).
+:- determination(malignant/1, breast_density/2).
+% ... 23 more determinations, one per predicate declared above
+
+:- begin_bg.
+
+% type definitions
+image_view(cc).  image_view(mlo).
+mass_shape(oval).  mass_shape(missing).  mass_shape(focal_asymmetric_density).
+mass_shape(asymmetric_breast_tissue).  mass_shape(irregular).  mass_shape(lobulated).
+mass_shape(lymph_node).  mass_shape(round).  mass_shape(architectural_distortion).
+mass_margins(spiculated).  mass_margins(missing).  mass_margins(microlobulated).
+mass_margins(obscured).  mass_margins(circumscribed).  mass_margins(ill_defined).
+original_shape2D_Elongation(level4).  original_shape2D_Elongation(level1).  original_shape2D_Elongation(level5).
+original_shape2D_Elongation(level2).  original_shape2D_Elongation(level3).
+% ... the same five level atoms for each of the other 15 radiomics features
+
+% instance facts
+%lesion_1
+breast_density(lesion_1, 3).
+subtlety(lesion_1, 4).
+image_view(lesion_1, cc).
+mass_shape(lesion_1, irregular).
+mass_shape(lesion_1, architectural_distortion).
+mass_margins(lesion_1, spiculated).
+original_shape2D_Elongation(lesion_1, level4).
+original_shape2D_MajorAxisLength(lesion_1, level4).
+original_shape2D_PerimeterSurfaceRatio(lesion_1, level2).
+original_shape2D_Sphericity(lesion_1, level1).
+original_firstorder_10Percentile(lesion_1, level2).
+original_firstorder_Entropy(lesion_1, level5).
+original_firstorder_Kurtosis(lesion_1, level1).
+original_firstorder_Skewness(lesion_1, level4).
+original_glcm_ClusterShade(lesion_1, level2).
+original_glcm_Contrast(lesion_1, level5).
+original_gldm_GrayLevelNonUniformity(lesion_1, level3).
+original_glrlm_LongRunHighGrayLevelEmphasis(lesion_1, level3).
+original_glrlm_RunEntropy(lesion_1, level4).
+original_glrlm_RunLengthNonUniformity(lesion_1, level5).
+original_ngtdm_Busyness(lesion_1, level2).
+original_ngtdm_Contrast(lesion_1, level5).
+% ... 1124 more lesion blocks
+
+:- end_bg.
+
+:- begin_in_pos.
+malignant(lesion_1).
+malignant(lesion_2).
+malignant(lesion_6).
+% ... 563 more positive examples
+:- end_in_pos.
+
+:- begin_in_neg.
+malignant(lesion_3).
+malignant(lesion_4).
+malignant(lesion_5).
+% ... 556 more negative examples
+:- end_in_neg.
+\end{Verbatim}
+
+For prediction a second program is written. This contains the learned theory, declared as
+dynamic so that its clauses can be enumerated at run time, and the background facts for
+the views to be classified, but no examples. The wrapper then queries
+\texttt{malignant(lesion\_k)} once per view, and a successful query is a malignant
+prediction. The same test program is used by \texttt{rule\_\allowbreak{}hits}, which
+returns the indices of the clauses whose bodies succeed for each view, and the coverage
+figures in Section~\ref{sec:ruleset-structure} are computed from this. PyGol builds its
+own background knowledge, so its wrapper only writes the binned data as a Prolog fact
+file along with one example file per class, and then assigns the malignant class as the
+target.
+
+\section{Process isolation and parallelism}
+\label{app:isolation}
+
+SWI-Prolog has one global fact base per process, and facts consulted from one program
+remain when a second is consulted. Both ILP wrappers therefore run every Prolog
+computation in a separate process. Aleph induction runs \texttt{swipl} as a subprocess on
+the generated training program. A run that induces no clauses is recorded as an empty
+theory rather than as a failure. The learned theory is then queried through PySwip inside
+a worker process, with one goal at a time sent over a pair of queues, so a consult error
+or a crash in the Prolog interface is reported back to the parent instead of ending the
+run. PyGol consults its background knowledge through janus, which cannot be loaded into
+the same process as PySwip, so each PyGol fit and prediction is run in a newly spawned
+process that first moves into its own temporary directory, because PyGol writes fixed
+scratch file names into the working directory. Both Aleph and PyGol's generated program
+files are written under a random name per fit so that concurrent folds do not collide.
+
+The grid search is parallelised by joblib with the threading backend, since the default
+process-based backend does not work with the spawned children. CatBoost and the random
+forest are each restricted to a single thread. A candidate that fails raises an error
+instead of being scored as zero.
+
+\section{Software versions}
+\label{app:software}
+
+\begin{center}
+   \footnotesize
+   \setlength{\tabcolsep}{4pt}
+   \begin{tabular}{R{0.30\linewidth} R{0.17\linewidth} R{0.41\linewidth}}
+      \textbf{Software} & \textbf{Version} & \textbf{Role} \\
+      \hline
+      Python & 3.14.6 & language; environment managed with uv \\
+      scikit-learn \citep{pedregosa2011} & 1.7.2 & estimator API, pipelines, cross-validation and grid search \\
+      pandas & 3.0.2 & data frames throughout the pipeline \\
+      NumPy & 2.4.4 & numerical arrays \\
+      SciPy & 1.17.1 & exact binomial test behind the McNemar test \\
+      joblib & 1.5.3 & model persistence and search parallelism \\
+      OptBinning \citep{Navas-Palencia2020OptBinning} & 0.20.0 & supervised binning \\
+      CatBoost \citep{prokhorenkova2018} & 1.2.10 & gradient-boosting baseline \\
+      imodels \citep{singh2021} & 3.0.0 & RuleFit \\
+      PyRadiomics \citep{griethuysen2017} & 3.1.1, commit \texttt{8ed5793} & radiomics extraction, through CBIS-DDSM-R \\
+      SWI-Prolog \citep{wielemaker2012} & 10.0.2, arm64 & Prolog engine for Aleph and PyGol \\
+      Aleph \citep{srinivasan2001,riguzzi_aleph_swi} & SWI-Prolog port & ILP \\
+      PyGol \citep{varghese2024} & 1.0, commit \texttt{94d0abf} & ILP \\
+      PySwip \citep{pyswip} & 0.3.3, vendored & Python to SWI-Prolog bridge for querying Aleph theories \\
+      janus-swi \citep{janus} & 1.5.3 & Python to SWI-Prolog bridge used by PyGol \\
+   \end{tabular}
+   \captionof{table}[Software used for the reported experiments.]{Software used for the reported experiments, with the versions recorded in the project's lock file.}
+   \label{tab:software}
+\end{center}
+
+\chapter{Hyperparameter search}
+\label{app:search}
+\setcounter{page}{1}
+
+\section{Search grids}
+\label{app:grids}
+
+Table~\ref{tab:grids} gives the full grid searched for each model. Every combination of
+the listed values is one candidate, and each candidate is fitted five times in the
+cross-validation described in Section~\ref{sec:experimental-protocol}. The grids differ
+in size by model, from 72 candidates for the random forest to 288 for CatBoost. Support
+vector classification is searched as four kernel-specific sub-grids, so each kernel
+varies only the parameters that apply to it, with 250 candidates in all. Aleph is
+searched over 240 candidates and PyGol over 22.
+
+Aleph's \texttt{minacc} is the minimum accuracy a clause must have to be accepted, where
+Aleph defines the accuracy of a clause as the fraction of the examples it covers that are
+positive, so it is a minimum precision. \texttt{noise} is the number of negative examples
+a clause is allowed to cover. PyGol has no precision setting, and its grid was generated
+from pairs of the minimum positives and the maximum negatives a clause may cover, as
+described in Section~\ref{sec:search-grids}. For each minimum in $\{5, 10, 20, 40\}$ and
+each precision floor in $\{0.9, 0.8, 2/3\}$, the maximum negatives is the number which
+gives exactly that precision at the limit, rounded to an integer. Two of the twelve pairs
+come out the same, because five positives with either of the two higher precision floors
+both round to one negative, which leaves the eleven pairs listed. Each pair is combined
+with the two clause lengths. CatBoost's
+\texttt{one\_\allowbreak{}hot\_\allowbreak{}max\_\allowbreak{}size} is searched at 2,
+which encodes every categorical column with target statistics, and at 10, which one-hot
+encodes the five-level radiomics bins and uses target statistics for the clinical columns
+with more categories. The radiomics filter thresholds were kept fixed for every model
+(Section~\ref{sec:search-grids}).
+
+\begin{center}
+   \footnotesize
+   \setlength{\tabcolsep}{4pt}
+   \begin{tabular}{l l R{0.42\linewidth}}
+      \textbf{Model (candidates)} & \textbf{Parameter} & \textbf{Values} \\
+      \hline
+      Aleph (240)    & \texttt{search}       & \texttt{bf}, \texttt{heuristic} \\
+      & \texttt{evalfn}       & \texttt{coverage}, \texttt{laplace}, \texttt{compression}, \texttt{wracc}, \texttt{auto\_m} \\
+      & \texttt{clauselength} & 3, 4, 5 \\
+      & \texttt{minacc}       & 0.65, 0.70 \\
+      & \texttt{noise}        & 3, 10, 30, 50 \\
+      \cline{1-3}
+      PyGol (22)     & (\texttt{min\_pos}, \texttt{max\_neg}) & (5, 1), (5, 3), (10, 1), (10, 2), (10, 5), (20, 2), (20, 5), (20, 10), (40, 4), (40, 10), (40, 20) \\
+      & \texttt{max\_literals} & 2, 3 \\
+      \cline{1-3}
+      CatBoost (288) & \texttt{depth}              & 4, 6 \\
+      & \texttt{learning\_rate}     & 0.03, 0.06, 0.1 \\
+      & \texttt{l2\_leaf\_reg}      & 1, 3, 10 \\
+      & \texttt{one\_hot\_max\_size} & 2, 10 \\
+      & \texttt{max\_ctr\_complexity} & 2, 4 \\
+      & \texttt{boosting\_type}     & \texttt{Ordered}, \texttt{Plain} \\
+      & \texttt{auto\_class\_weights} & \texttt{None}, \texttt{Balanced} \\
+      \cline{1-3}
+      RuleFit (80)   & \texttt{tree\_size}   & 2, 4, 6, 8 \\
+      & \texttt{max\_rules}   & 10, 25, 50, 100, 200 \\
+      & \texttt{memory\_par}  & 0.01, 0.05, 0.1, 0.3 \\
+      \cline{1-3}
+      Random Forest (72) & \texttt{max\_features} & \texttt{sqrt}, 0.3, 0.5, \texttt{None} \\
+      & \texttt{min\_samples\_leaf} & 1, 3, 5 \\
+      & \texttt{class\_weight} & \texttt{None}, \texttt{balanced}, \texttt{balanced\_subsample} \\
+      & \texttt{criterion}    & \texttt{gini}, \texttt{entropy} \\
+      \cline{1-3}
+      SVC, linear (10) & \texttt{C}          & 0.01, 0.1, 1, 10, 100 \\
+      & \texttt{class\_weight} & \texttt{None}, \texttt{balanced} \\
+      SVC, rbf (40)  & \texttt{C}            & 0.01, 0.1, 1, 10, 100 \\
+      & \texttt{gamma}        & \texttt{scale}, 0.01, 0.1, 1 \\
+      & \texttt{class\_weight} & \texttt{None}, \texttt{balanced} \\
+      SVC, poly (120) & \texttt{degree}      & 2, 3, 4 \\
+      & \texttt{C}            & 0.01, 0.1, 1, 10, 100 \\
+      & \texttt{gamma}        & \texttt{scale}, 0.1 \\
+      & \texttt{coef0}        & 0.0, 1.0 \\
+      & \texttt{class\_weight} & \texttt{None}, \texttt{balanced} \\
+      SVC, sigmoid (80) & \texttt{C}         & 0.01, 0.1, 1, 10, 100 \\
+      & \texttt{gamma}        & \texttt{scale}, 0.01, 0.1, 1 \\
+      & \texttt{coef0}        & 0.0, 1.0 \\
+      & \texttt{class\_weight} & \texttt{None}, \texttt{balanced} \\
+   \end{tabular}
+   \captionof{table}[Hyperparameter grids searched for every model.]{Hyperparameter grids searched for every model, with the number of candidates each produces. The four SVC sub-grids are searched together as one grid of 250 candidates.}
+   \label{tab:grids}
+\end{center}
+
+\section{Settings held fixed}
+\label{app:defaults}
+
+Table~\ref{tab:defaults} lists the settings that were fixed outside the search. Anything
+not listed there or in Table~\ref{tab:grids} was left at the library default for the
+version given in Table~\ref{tab:software}.
+
+\begin{center}
+   \footnotesize
+   \setlength{\tabcolsep}{4pt}
+   \begin{tabular}{l l l R{0.30\linewidth}}
+      \textbf{Component} & \textbf{Setting} & \textbf{Value} & \textbf{Note} \\
+      \hline
+      Cross-validation & folds & 5 & \texttt{StratifiedGroupKFold}, shuffled with seed 0, grouped on patient \\
+      & refit criterion & balanced accuracy & \\
+      Filters          & $\tau$ (dispersion) & 0.1 & \\
+      & $\gamma$ (correlation) & 0.9 & \\
+      OptBinning       & \texttt{max\_n\_bins} & 5 & \\
+      \cline{1-4}
+      Aleph            & \texttt{minpos} & 8 & minimum positives a clause must cover \\
+      & \texttt{i} & 2 & depth bound of the bottom clause \\
+      & \texttt{minscore} & $-\infty$ & no score floor beyond \texttt{minacc} \\
+      & induction & \texttt{induce} & standard cover-set induction \\
+      PyGol            & \texttt{learn\_timeout} & 3600 s & a fit exceeding one hour fails \\
+      & \texttt{default\_div} & \texttt{None} & PyGol's own numerical binning switched off \\
+      & \texttt{reduce\_bc} & \texttt{False} & keep the full bottom clause \\
+      & \texttt{exact\_literals} & \texttt{False} & clauses may be shorter than \texttt{max\_literals} \\
+      & \texttt{distinct} & \texttt{True} & \\
+      & \texttt{optimize} & \texttt{True} & \\
+      & \texttt{eval\_fn} & \texttt{accuracy} & \\
+      & positive class & \texttt{MALIGNANT} & \\
+      CatBoost         & \texttt{iterations} & 500 & \\
+      & \texttt{random\_seed} & 0 & \\
+      & \texttt{thread\_count} & 1 & \\
+      Random Forest    & \texttt{n\_estimators} & 500 & \\
+      & \texttt{random\_state} & 0 & \\
+      & \texttt{n\_jobs} & 1 & \\
+      RuleFit          & \texttt{include\_linear} & \texttt{False} & rules only, no linear terms \\
+      & \texttt{random\_state} & 0 & \\
+      SVC              & \texttt{probability} & \texttt{False} & saves time during search \\
+      & \texttt{cache\_size} & 1000 MB & \\
+      & \texttt{max\_iter} & 500\,000 & \\
+      & \texttt{random\_state} & 0 & \\
+   \end{tabular}
+   \captionof{table}[Settings kept fixed for every model during the search.]{Settings kept fixed for every model during the search. Everything else was left at the library default.}
+   \label{tab:defaults}
+\end{center}
+
+\section{Selected hyperparameters for the single feature sets}
+\label{app:selected-single-set}
+
+The grid search was repeated for each model on the clinical features alone and on the
+radiomics features alone. Table~\ref{tab:hyperparams-single-set} gives the configurations
+selected. The clinical-only pipelines have no radiomics filters, as described in
+Appendix~\ref{app:pipeline}, so those grid entries were not part of that search.
+
+\begin{center}
+   \footnotesize
+   \setlength{\tabcolsep}{4pt}
+   \begin{tabular}{l l l l}
+      \textbf{Model} & \textbf{Parameter} & \textbf{Clinical only} & \textbf{Radiomics only} \\
+      \hline
+      Aleph           & \texttt{search} & \texttt{bf} & \texttt{bf} \\
+      & \texttt{evalfn} & \texttt{coverage} & \texttt{laplace} \\
+      & \texttt{clauselength} & \texttt{4} & \texttt{5} \\
+      & \texttt{minacc} & \texttt{0.65} & \texttt{0.65} \\
+      & \texttt{noise} & \texttt{50} & \texttt{10} \\
+      \cline{1-4}
+      PyGol           & \texttt{max\_literals} & \texttt{3} & \texttt{3} \\
+      & \texttt{min\_pos} & \texttt{10} & \texttt{20} \\
+      & \texttt{max\_neg} & \texttt{5} & \texttt{5} \\
+      \cline{1-4}
+      CatBoost        & \texttt{depth} & \texttt{6} & \texttt{6} \\
+      & \texttt{learning\_rate} & \texttt{0.1} & \texttt{0.03} \\
+      & \texttt{l2\_leaf\_reg} & \texttt{1} & \texttt{3} \\
+      & \texttt{boosting\_type} & \texttt{Ordered} & \texttt{Ordered} \\
+      & \texttt{auto\_class\_weights} & \texttt{Balanced} & \texttt{Balanced} \\
+      & \texttt{max\_ctr\_complexity} & \texttt{2} & \texttt{4} \\
+      & \texttt{one\_hot\_max\_size} & \texttt{2} & \texttt{2} \\
+      \cline{1-4}
+      RuleFit         & \texttt{max\_rules} & \texttt{50} & \texttt{100} \\
+      & \texttt{tree\_size} & \texttt{2} & \texttt{4} \\
+      & \texttt{memory\_par} & \texttt{0.05} & \texttt{0.3} \\
+      \cline{1-4}
+      Random Forest   & \texttt{criterion} & \texttt{entropy} & \texttt{gini} \\
+      & \texttt{max\_features} & \texttt{sqrt} & \texttt{sqrt} \\
+      & \texttt{min\_samples\_leaf} & \texttt{5} & \texttt{5} \\
+      & \texttt{class\_weight} & \texttt{balanced\_subsample} & \texttt{balanced\_subsample} \\
+      \cline{1-4}
+      SVC             & \texttt{kernel} & \texttt{linear} & \texttt{poly} \\
+      & \texttt{degree} & \texttt{--} & \texttt{4} \\
+      & \texttt{C} & \texttt{10} & \texttt{0.1} \\
+      & \texttt{coef0} & \texttt{--} & \texttt{0.0} \\
+      & \texttt{gamma} & \texttt{--} & \texttt{scale} \\
+      & \texttt{class\_weight} & \texttt{balanced} & \texttt{balanced} \\
+   \end{tabular}
+   \captionof{table}[Hyperparameters selected by grid search on the clinical-only and radiomics-only feature sets.]{Hyperparameters selected by grid search on the clinical-only and radiomics-only feature sets, for comparison with the full-feature-set values in Table~\ref{tab:hyperparams}. A dash marks a parameter that does not apply to the selected kernel. Parameters not listed were kept at the values in Table~\ref{tab:defaults}.}
+   \label{tab:hyperparams-single-set}
+\end{center}
+
+\chapter{Additional results}
+\label{app:results}
+\setcounter{page}{1}
+
+\section{Holdout performance on every feature set}
+\label{app:holdout-all}
+
+Table~\ref{tab:holdout-all} gives the same metrics as Table~\ref{tab:holdout} for all
+three feature-set configurations described in Section~\ref{sec:refitting-and-evaluation}.
+The rows for both feature sets are the same as in Table~\ref{tab:holdout}.
+
+\begin{center}
+   \scriptsize
+   \setlength{\tabcolsep}{3pt}
+   \begin{tabular}{l l r r r r r r}
+      \textbf{Model} & \textbf{Features} & \textbf{Accuracy} & \textbf{Bal. acc.}
+      & \textbf{Macro-P} & \textbf{Macro-F1} & \textbf{Sens.} & \textbf{Spec.} \\
+      \hline
+      Aleph         & Both      & 0.737 & 0.746 & 0.738 & 0.735 & 0.798 & 0.694 \\
+      & Clinical  & 0.737 & 0.745 & 0.737 & 0.735 & 0.791 & 0.700 \\
+      & Radiomics & 0.560 & 0.536 & 0.537 & 0.535 & 0.403 & 0.668 \\
+      \cline{1-8}
+      PyGol         & Both      & 0.749 & 0.753 & 0.746 & 0.746 & 0.776 & 0.731 \\
+      & Clinical  & 0.731 & 0.741 & 0.734 & 0.729 & 0.798 & 0.684 \\
+      & Radiomics & 0.590 & 0.554 & 0.563 & 0.549 & 0.351 & 0.756 \\
+      \cline{1-8}
+      CatBoost      & Both      & 0.743 & 0.747 & 0.740 & 0.740 & 0.769 & 0.725 \\
+      & Clinical  & 0.728 & 0.748 & 0.744 & 0.728 & 0.858 & 0.637 \\
+      & Radiomics & 0.563 & 0.552 & 0.551 & 0.551 & 0.492 & 0.611 \\
+      \cline{1-8}
+      RuleFit       & Both      & 0.749 & 0.749 & 0.743 & 0.744 & 0.746 & 0.751 \\
+      & Clinical  & 0.761 & 0.761 & 0.755 & 0.757 & 0.761 & 0.762 \\
+      & Radiomics & 0.618 & 0.578 & 0.597 & 0.573 & 0.358 & 0.798 \\
+      \cline{1-8}
+      Random Forest & Both      & 0.746 & 0.758 & 0.750 & 0.745 & 0.821 & 0.694 \\
+      & Clinical  & 0.749 & 0.764 & 0.756 & 0.748 & 0.843 & 0.684 \\
+      & Radiomics & 0.606 & 0.601 & 0.598 & 0.598 & 0.575 & 0.627 \\
+      \cline{1-8}
+      SVC           & Both      & 0.734 & 0.750 & 0.743 & 0.733 & 0.836 & 0.663 \\
+      & Clinical  & 0.697 & 0.724 & 0.728 & 0.697 & 0.873 & 0.575 \\
+      & Radiomics & 0.544 & 0.527 & 0.527 & 0.527 & 0.433 & 0.622 \\
+   \end{tabular}
+   \captionof{table}[Holdout performance of every model on each feature set.]{Holdout performance of every model on each of the three feature sets: clinical and radiomics together (Both), clinical only and radiomics only. Columns are as in Table~\ref{tab:holdout}. Macro-recall is omitted because in the binary case it equals balanced accuracy.}
+   \label{tab:holdout-all}
+\end{center}
+
+\section{Feature-set contribution}
+\label{app:contribution}
+
+Table~\ref{tab:contribution} is the full table for the contribution analysis in
+Section~\ref{sec:feature-set-contribution}. For every model it gives the change in
+holdout balanced accuracy when each feature set is removed, with the bootstrap confidence
+interval, the disagreement counts and the McNemar test.
+
+\begin{center}
+   \footnotesize
+   \setlength{\tabcolsep}{4pt}
+   \begin{tabular}{l l r l c r}
+      \textbf{Model} & \textbf{Removed} & \textbf{$\Delta$} & \textbf{95\% CI}
+      & \textbf{Disagreements} & \textbf{$p$} \\
+      \hline
+      Aleph         & Clinical  & $+$0.211 & [0.137, 0.284] & 103 / 45 & $<$0.001 \\
+      & Radiomics & $+$0.001 & [$-$0.040, 0.043] & 24 / 24 & 1.000 \\
+      \cline{1-6}
+      PyGol         & Clinical  & $+$0.200 & [0.135, 0.265] & 83 / 31 & $<$0.001 \\
+      & Radiomics & $+$0.012 & [$-$0.038, 0.064] & 34 / 28 & 0.526 \\
+      \cline{1-6}
+      CatBoost      & Clinical  & $+$0.195 & [0.118, 0.269] & 92 / 33 & $<$0.001 \\
+      & Radiomics & $-$0.001 & [$-$0.043, 0.040] & 22 / 17 & 0.522 \\
+      \cline{1-6}
+      RuleFit       & Clinical  & $+$0.171 & [0.098, 0.241] & 84 / 41 & $<$0.001 \\
+      & Radiomics & $-$0.013 & [$-$0.051, 0.023] & 12 / 16 & 0.572 \\
+      \cline{1-6}
+      Random Forest & Clinical  & $+$0.157 & [0.080, 0.230] & 84 / 38 & $<$0.001 \\
+      & Radiomics & $-$0.006 & [$-$0.047, 0.034] & 17 / 18 & 1.000 \\
+      \cline{1-6}
+      SVC           & Clinical  & $+$0.222 & [0.139, 0.301] & 106 / 44 & $<$0.001 \\
+      & Radiomics & $+$0.025 & [$-$0.012, 0.065] & 22 / 10 & 0.050 \\
+   \end{tabular}
+   \captionof{table}[Contribution of each feature set to every model on the holdout set.]{Contribution of each feature set to every model on the holdout set. $\Delta$ is the balanced accuracy with both feature sets minus that with the named set removed, with its 95\% patient-clustered bootstrap interval. ``Disagreements'' gives the views classified correctly only with both sets and only with the reduced set, and $p$ is the exact McNemar test on those disagreements.}
+   \label{tab:contribution}
+\end{center}
+
+\section{Radiomics features surviving the filters}
+\label{app:surviving-features}
+
+Table~\ref{tab:surviving-features} breaks down the 102 radiomics features by family,
+giving how many entered the pipeline, how many were removed by each filter and which ones
+reached the binner. The nine features removed by the dispersion filter were GLCM:
+\texttt{Correlation}, \texttt{Id}, \texttt{Idm}, \texttt{Idmn}, \texttt{Idn},
+\texttt{Imc1}, \texttt{Imc2}, \texttt{MCC}; GLDM: \texttt{LargeDependenceEmphasis}. The
+sixteen surviving features are the ones whose binned levels appear in the theories in
+Appendix~\ref{app:theories}.
+
+\begin{center}
+   \footnotesize
+   \setlength{\tabcolsep}{4pt}
+   \begin{tabular}{l r r r r R{0.42\linewidth}}
+      \textbf{Family} & \textbf{In} & \textbf{$-\tau$} & \textbf{$-\gamma$} & \textbf{Kept} & \textbf{Surviving features} \\
+      \hline
+      Shape (2D) & 9 & 0 & 5 & 4 & \texttt{Elongation}, \texttt{MajorAxisLength}, \texttt{PerimeterSurfaceRatio}, \texttt{Sphericity} \\
+      First order & 18 & 0 & 14 & 4 & \texttt{10Percentile}, \texttt{Entropy}, \texttt{Kurtosis}, \texttt{Skewness} \\
+      GLCM & 24 & 8 & 14 & 2 & \texttt{ClusterShade}, \texttt{Contrast} \\
+      GLDM & 14 & 1 & 12 & 1 & \texttt{GrayLevelNonUniformity} \\
+      GLRLM & 16 & 0 & 13 & 3 & \texttt{LongRunHighGrayLevelEmphasis}, \texttt{RunEntropy}, \texttt{RunLengthNonUniformity} \\
+      GLSZM & 16 & 0 & 16 & 0 & -- \\
+      NGTDM & 5 & 0 & 3 & 2 & \texttt{Busyness}, \texttt{Contrast} \\
+      \hline
+      Total & 102 & 9 & 77 & 16 & \\
+   \end{tabular}
+   \captionof{table}[Radiomics features entering the pipeline and surviving each filter, by family.]{Radiomics features entering the pipeline and surviving each filter, by PyRadiomics family. The $-\tau$ and $-\gamma$ columns count the features removed by the robust coefficient-of-variation filter ($\tau = 0.1$) and the Spearman correlation filter ($\gamma = 0.9$) in turn. Feature names omit the family prefix, \texttt{original\_\allowbreak{}shape2D\_} and so on.}
+   \label{tab:surviving-features}
+\end{center}
+
+\section{Training-set rule coverage}
+\label{app:train-coverage}
+
+Figures~\ref{fig:coverage-aleph-train} and~\ref{fig:coverage-pygol-train} are the
+training-set versions of Figures~\ref{fig:coverage-aleph-test}
+and~\ref{fig:coverage-pygol-test}, and Table~\ref{tab:theory-complexity-train} is the
+training-set version of Table~\ref{tab:theory-complexity}. Of the 1,125 training views,
+the twelve Aleph clauses cover 590, of which 498 are among the 566 malignant views, and
+the seventy-five PyGol clauses cover 500, of which 449 are malignant. On the holdout set
+the theories cover 166 and 156 of the 327 views, and 107 and 104 of the 134 malignant
+ones. The clause \texttt{mass\_\allowbreak{}margins(A, spiculated)} covers 285 training
+views with a precision of 0.93.
+
+\begin{center}
+   \includegraphics[width=1.000\linewidth]{assets/rule_coverage_fitted_aleph_cli_rad_train.pdf}
+   \captionof{figure}[Rule-coverage bars for the Aleph theory on the training set.]{Rule-coverage bars for the Aleph theory on the training set: one horizontal bar per clause, split into the positive and negative training examples it covers, restricted to the five highest-coverage clauses of its 12-clause theory.}
+   \label{fig:coverage-aleph-train}
+\end{center}
+
+\begin{center}
+   \includegraphics[width=1.000\linewidth]{assets/rule_coverage_fitted_pygol_cli_rad_train.pdf}
+   \captionof{figure}[Rule-coverage bars for the PyGol theory on the training set.]{Rule-coverage bars for the PyGol theory on the training set: one horizontal bar per clause, split into the positive and negative training examples it covers, restricted to the five highest-coverage clauses of its 75-clause theory.}
+   \label{fig:coverage-pygol-train}
+\end{center}
+
+\begin{center}
+   \begin{tabular}{lrrrr}
+      \textbf{Model} & \textbf{Clauses} & \textbf{Mean literals} &
+      \textbf{Max literals} & \textbf{Mean covered} \\
+      \hline
+      Aleph & 12 & 2.667 & 4 & 68.583 \\
+      PyGol & 75 & 2.880 & 3 & 23.653 \\
+   \end{tabular}
+   \captionof{table}[Theory complexity analysis for Aleph and PyGol on the training set.]{Theory complexity analysis for Aleph and PyGol on the training set, with the same columns as Table~\ref{tab:theory-complexity}.}
+   \label{tab:theory-complexity-train}
+\end{center}
+
+\section{Cross-validation results}
+\label{app:cv}
+
+Table~\ref{tab:cv-scores} gives the five-fold cross-validation scores at the
+configuration each grid search selected, for each model and feature set. Chapter~4
+reports holdout results only.
+
+\begin{center}
+   \footnotesize
+   \setlength{\tabcolsep}{4pt}
+   \begin{tabular}{l c c c r}
+      \textbf{Model} & \textbf{Both} & \textbf{Clinical}
+      & \textbf{Radiomics} & \textbf{Candidates} \\
+      \hline
+      Aleph         & 0.803 $\pm$ 0.029 & 0.809 $\pm$ 0.038 & 0.595 $\pm$ 0.033 & 240 \\
+      PyGol         & 0.748 $\pm$ 0.018 & 0.794 $\pm$ 0.033 & 0.590 $\pm$ 0.018 & 22 \\
+      CatBoost      & 0.811 $\pm$ 0.024 & 0.802 $\pm$ 0.032 & 0.608 $\pm$ 0.038 & 288 \\
+      RuleFit       & 0.803 $\pm$ 0.007 & 0.799 $\pm$ 0.021 & 0.589 $\pm$ 0.022 & 80 \\
+      Random Forest & 0.818 $\pm$ 0.024 & 0.804 $\pm$ 0.024 & 0.600 $\pm$ 0.037 & 72 \\
+      SVC           & 0.816 $\pm$ 0.023 & 0.818 $\pm$ 0.027 & 0.606 $\pm$ 0.034 & 250 \\
+   \end{tabular}
+   \captionof{table}[Cross-validation scores at the selected hyperparameters]{Mean
+      balanced accuracy $\pm$ standard deviation across the five
+      \texttt{Stratified\allowbreak{}Group\allowbreak{}KFold} folds of the training set, at
+      the configuration selected for each model and feature set, with the number of grid
+      candidates searched.}
+   \label{tab:cv-scores}
+\end{center}
+
+The contribution analysis of Section~\ref{sec:feature-set-contribution} was also computed
+on the training folds, and Table~\ref{tab:cv-contribution} gives the two side by side.
+
+\begin{center}
+   \footnotesize
+   \begin{tabular}{l c c c c}
+      & \multicolumn{2}{c}{\textbf{Clinical}} & \multicolumn{2}{c}{\textbf{Radiomics}} \\
+      \textbf{Model} & \textbf{Holdout} & \textbf{CV} & \textbf{Holdout} & \textbf{CV} \\
+      \hline
+      Aleph         & 0.211 & 0.208 & $+$0.001 & $-$0.007 \\
+      PyGol         & 0.200 & 0.158 & $+$0.012 & $-$0.046 \\
+      CatBoost      & 0.195 & 0.203 & $-$0.001 & $+$0.009 \\
+      RuleFit       & 0.171 & 0.214 & $-$0.013 & $+$0.004 \\
+      Random Forest & 0.157 & 0.218 & $-$0.006 & $+$0.014 \\
+      SVC           & 0.222 & 0.210 & $+$0.025 & $-$0.002 \\
+   \end{tabular}
+   \captionof{table}[Feature-set contribution on the holdout and in cross-validation]{Drop
+      in balanced accuracy when each feature set is withheld, measured on the holdout as in
+      Section~\ref{sec:feature-set-contribution} and across the training folds. A positive
+      value means the set helped.}
+   \label{tab:cv-contribution}
+\end{center}
+
+\chapter{Learned theories}
+\label{app:theories}
+\setcounter{page}{1}
+
+\section{Aleph theory}
+\label{app:theory-aleph}
+
+The twelve clauses of the Aleph theory, induced with the settings of
+Table~\ref{tab:hyperparams}:
+
+\begin{Verbatim}[breaklines=true,breakindent=1.5em,baselinestretch=1,vspace=0pt,fontsize=\footnotesize,numbers=left]
+malignant(A) :- mass_margins(A, spiculated).
+malignant(A) :- mass_margins(A, ill_defined), ngtdm_Busyness(A, level2).
+malignant(A) :- mass_margins(A, ill_defined), firstorder_Skewness(A, level1).
+malignant(A) :- mass_margins(A, ill_defined), glrlm_LongRunHighGrayLevelEmphasis(A, level2), glrlm_RunEntropy(A, level4).
+malignant(A) :- mass_shape(A, irregular), glcm_Contrast(A, level5).
+malignant(A) :- shape2D_PerimeterSurfaceRatio(A, level1), firstorder_Kurtosis(A, level2), ngtdm_Contrast(A, level5).
+malignant(A) :- shape2D_PerimeterSurfaceRatio(A, level2), firstorder_10Percentile(A, level2), glcm_ClusterShade(A, level1), glcm_Contrast(A, level5).
+malignant(A) :- mass_margins(A, ill_defined), shape2D_MajorAxisLength(A, level2), shape2D_PerimeterSurfaceRatio(A, level2), glrlm_LongRunHighGrayLevelEmphasis(A, level2).
+malignant(A) :- subtlety(A, 5), mass_margins(A, microlobulated).
+malignant(A) :- mass_shape(A, irregular), shape2D_Elongation(A, level3), glcm_ClusterShade(A, level2).
+malignant(A) :- shape2D_Elongation(A, level4), firstorder_Kurtosis(A, level1), ngtdm_Contrast(A, level5).
+malignant(A) :- subtlety(A, 4), mass_margins(A, ill_defined), firstorder_Skewness(A, level5).
+\end{Verbatim}
+
+\section{PyGol theory}
+\label{app:theory-pygol}
+
+The seventy-five clauses of the PyGol theory:
+
+\begin{Verbatim}[breaklines=true,breakindent=1.5em,baselinestretch=1,vspace=0pt,fontsize=\footnotesize,numbers=left]
+malignant(A) :- mass_shape(A, irregular), glrlm_RunLengthNonUniformity(A, level5).
+malignant(A) :- mass_shape(A, irregular), ngtdm_Contrast(A, level1).
+malignant(A) :- mass_margins(A, spiculated), glcm_Contrast(A, level2), shape2D_PerimeterSurfaceRatio(A, level1).
+malignant(A) :- mass_shape(A, irregular), glcm_Contrast(A, level4), glrlm_RunEntropy(A, level4).
+malignant(A) :- mass_margins(A, spiculated), firstorder_Entropy(A, level5), shape2D_PerimeterSurfaceRatio(A, level4).
+malignant(A) :- mass_shape(A, irregular), glcm_ClusterShade(A, level1), glcm_Contrast(A, level5).
+malignant(A) :- mass_margins(A, spiculated), shape2D_Elongation(A, level4), shape2D_MajorAxisLength(A, level3).
+malignant(A) :- breast_density(A, 3), mass_margins(A, spiculated), glcm_Contrast(A, level2).
+malignant(A) :- mass_margins(A, spiculated), glcm_ClusterShade(A, level1), glrlm_RunLengthNonUniformity(A, level3).
+malignant(A) :- mass_margins(A, spiculated), firstorder_Skewness(A, level4), shape2D_MajorAxisLength(A, level2).
+malignant(A) :- mass_margins(A, spiculated), firstorder_Kurtosis(A, level4), ngtdm_Busyness(A, level2).
+malignant(A) :- breast_density(A, 1), shape2D_PerimeterSurfaceRatio(A, level1), subtlety(A, 5).
+malignant(A) :- mass_margins(A, spiculated), glrlm_RunLengthNonUniformity(A, level4), shape2D_Sphericity(A, level4).
+malignant(A) :- mass_margins(A, spiculated), firstorder_Entropy(A, level5), glrlm_LongRunHighGrayLevelEmphasis(A, level4).
+malignant(A) :- firstorder_10Percentile(A, level2), firstorder_Kurtosis(A, level1), gldm_GrayLevelNonUniformity(A, level3).
+malignant(A) :- mass_margins(A, spiculated), gldm_GrayLevelNonUniformity(A, level2), shape2D_Sphericity(A, level4).
+malignant(A) :- breast_density(A, 1), mass_margins(A, spiculated), shape2D_Elongation(A, level4).
+malignant(A) :- breast_density(A, 1), mass_shape(A, irregular), glrlm_RunEntropy(A, level4).
+malignant(A) :- image_view(A, cc), mass_margins(A, spiculated), firstorder_10Percentile(A, level3).
+malignant(A) :- mass_shape(A, irregular), firstorder_10Percentile(A, level4), subtlety(A, 5).
+malignant(A) :- image_view(A, mlo), mass_margins(A, spiculated), shape2D_Elongation(A, level5).
+malignant(A) :- firstorder_Entropy(A, level5), firstorder_Kurtosis(A, level1), gldm_GrayLevelNonUniformity(A, level3).
+malignant(A) :- mass_shape(A, irregular-architectural_distortion), shape2D_Elongation(A, level4).
+malignant(A) :- breast_density(A, 1), mass_margins(A, spiculated), ngtdm_Busyness(A, level5).
+malignant(A) :- mass_margins(A, ill_defined), glrlm_LongRunHighGrayLevelEmphasis(A, level2), glrlm_RunEntropy(A, level4).
+malignant(A) :- mass_margins(A, spiculated), glrlm_LongRunHighGrayLevelEmphasis(A, level3), shape2D_Elongation(A, level3).
+malignant(A) :- mass_shape(A, irregular), shape2D_PerimeterSurfaceRatio(A, level5), shape2D_Sphericity(A, level4).
+malignant(A) :- mass_margins(A, spiculated), shape2D_PerimeterSurfaceRatio(A, level3), subtlety(A, 5).
+malignant(A) :- mass_margins(A, spiculated), firstorder_Kurtosis(A, level4), shape2D_PerimeterSurfaceRatio(A, level2).
+malignant(A) :- image_view(A, cc), firstorder_10Percentile(A, level4), shape2D_MajorAxisLength(A, level4).
+malignant(A) :- mass_margins(A, spiculated), firstorder_Kurtosis(A, level2), shape2D_MajorAxisLength(A, level3).
+malignant(A) :- image_view(A, cc), mass_shape(A, irregular), shape2D_PerimeterSurfaceRatio(A, level3).
+malignant(A) :- mass_margins(A, spiculated), gldm_GrayLevelNonUniformity(A, level4), subtlety(A, 5).
+malignant(A) :- mass_margins(A, spiculated), firstorder_Kurtosis(A, level2), shape2D_Sphericity(A, level1).
+malignant(A) :- mass_margins(A, spiculated), glcm_ClusterShade(A, level2), ngtdm_Busyness(A, level3).
+malignant(A) :- image_view(A, cc), mass_margins(A, spiculated), shape2D_Sphericity(A, level1).
+malignant(A) :- mass_margins(A, ill_defined), shape2D_Elongation(A, level4), subtlety(A, 5).
+malignant(A) :- breast_density(A, 2), mass_margins(A, spiculated), shape2D_PerimeterSurfaceRatio(A, level4).
+malignant(A) :- mass_margins(A, spiculated), glcm_ClusterShade(A, level2), subtlety(A, 4).
+malignant(A) :- breast_density(A, 2), glcm_ClusterShade(A, level5), shape2D_Sphericity(A, level1).
+malignant(A) :- mass_margins(A, spiculated), glrlm_LongRunHighGrayLevelEmphasis(A, level2), glrlm_RunLengthNonUniformity(A, level5).
+malignant(A) :- mass_margins(A, spiculated), firstorder_Entropy(A, level4), glcm_Contrast(A, level2).
+malignant(A) :- firstorder_Skewness(A, level1), glcm_Contrast(A, level1), subtlety(A, 5).
+malignant(A) :- mass_shape(A, irregular), firstorder_10Percentile(A, level4), ngtdm_Busyness(A, level2).
+malignant(A) :- firstorder_Skewness(A, level1), glcm_Contrast(A, level1), gldm_GrayLevelNonUniformity(A, level5).
+malignant(A) :- mass_margins(A, spiculated), firstorder_10Percentile(A, level4), firstorder_Kurtosis(A, level2).
+malignant(A) :- mass_shape(A, irregular), glrlm_RunLengthNonUniformity(A, level3), shape2D_Elongation(A, level5).
+malignant(A) :- mass_margins(A, spiculated), firstorder_Skewness(A, level4), glrlm_RunEntropy(A, level4).
+malignant(A) :- mass_margins(A, spiculated), glrlm_RunLengthNonUniformity(A, level1).
+malignant(A) :- mass_shape(A, irregular), glrlm_RunEntropy(A, level3), subtlety(A, 5).
+malignant(A) :- mass_shape(A, irregular-architectural_distortion), firstorder_Entropy(A, level5).
+malignant(A) :- firstorder_10Percentile(A, level2), firstorder_Skewness(A, level5), glrlm_RunLengthNonUniformity(A, level5).
+malignant(A) :- mass_margins(A, ill_defined), firstorder_Skewness(A, level1), ngtdm_Busyness(A, level2).
+malignant(A) :- firstorder_Entropy(A, level5), firstorder_Kurtosis(A, level1), shape2D_Elongation(A, level4).
+malignant(A) :- firstorder_10Percentile(A, level2), firstorder_Kurtosis(A, level1), shape2D_Elongation(A, level4).
+malignant(A) :- mass_shape(A, irregular-architectural_distortion), ngtdm_Contrast(A, level5).
+malignant(A) :- mass_shape(A, irregular), firstorder_10Percentile(A, level5), glcm_ClusterShade(A, level2).
+malignant(A) :- mass_margins(A, ill_defined), firstorder_Kurtosis(A, level4), ngtdm_Busyness(A, level2).
+malignant(A) :- mass_shape(A, irregular), firstorder_Entropy(A, level5), firstorder_Skewness(A, level4).
+malignant(A) :- glcm_ClusterShade(A, level5), glrlm_RunLengthNonUniformity(A, level5), subtlety(A, 5).
+malignant(A) :- image_view(A, cc), mass_shape(A, irregular-architectural_distortion).
+malignant(A) :- glcm_Contrast(A, level1), gldm_GrayLevelNonUniformity(A, level5), shape2D_PerimeterSurfaceRatio(A, level1).
+malignant(A) :- mass_shape(A, irregular), firstorder_Kurtosis(A, level1), ngtdm_Contrast(A, level5).
+malignant(A) :- mass_shape(A, irregular), glcm_Contrast(A, level4), glrlm_LongRunHighGrayLevelEmphasis(A, level2).
+malignant(A) :- mass_shape(A, irregular), ngtdm_Contrast(A, level2).
+malignant(A) :- image_view(A, mlo), glcm_Contrast(A, level1), gldm_GrayLevelNonUniformity(A, level5).
+malignant(A) :- glcm_Contrast(A, level5), glrlm_RunLengthNonUniformity(A, level5), shape2D_Sphericity(A, level1).
+malignant(A) :- image_view(A, cc), mass_margins(A, ill_defined), firstorder_Skewness(A, level1).
+malignant(A) :- breast_density(A, 1), mass_shape(A, irregular), glrlm_LongRunHighGrayLevelEmphasis(A, level2).
+malignant(A) :- glrlm_LongRunHighGrayLevelEmphasis(A, level5), shape2D_Sphericity(A, level4), subtlety(A, 5).
+malignant(A) :- mass_shape(A, irregular-architectural_distortion), gldm_GrayLevelNonUniformity(A, level3).
+malignant(A) :- image_view(A, cc), mass_shape(A, irregular), glrlm_RunEntropy(A, level5).
+malignant(A) :- mass_shape(A, irregular), glcm_Contrast(A, level5), shape2D_Elongation(A, level3).
+malignant(A) :- firstorder_Kurtosis(A, level1), ngtdm_Contrast(A, level5), shape2D_Elongation(A, level4).
+malignant(A) :- mass_shape(A, irregular), ngtdm_Busyness(A, level2), ngtdm_Contrast(A, level5).
+\end{Verbatim}
+
+\section{RuleFit rules}
+\label{app:theory-rulefit}
+
+The 21 rules which RuleFit kept with a non-zero coefficient, ordered by importance.
+
+\begin{Verbatim}[breaklines=true,breakindent=1.5em,baselinestretch=1,vspace=0pt,fontsize=\footnotesize,numbers=left]
+[-1.434] (support 0.37) subtlety > 1.5 and mass_margins_ILL_DEFINED <= 0.5 and mass_margins_MICROLOBULATED <= 0.5 and mass_margins_SPICULATED <= 0.5 and original_shape2D_Sphericity_level5 <= 0.5
+[+1.217] (support 0.25) mass_margins_SPICULATED > 0.5
+[+0.665] (support 0.37) subtlety > 3.5 and mass_margins_CIRCUMSCRIBED <= 0.5 and mass_margins_OBSCURED <= 0.5 and original_shape2D_Elongation_level2 <= 0.5
+[+0.461] (support 0.31) original_firstorder_Skewness_level3 <= 0.5 and mass_shape_IRREGULAR > 0.5
+[-0.422] (support 0.50) mass_margins_SPICULATED <= 0.5 and original_glcm_Contrast_level5 <= 0.5
+[-0.295] (support 0.40) mass_margins_ILL_DEFINED <= 0.5 and mass_margins_MICROLOBULATED <= 0.5 and mass_margins_SPICULATED <= 0.5 and mass_shape_ARCHITECTURAL_DISTORTION <= 0.5
+[+0.261] (support 0.51) mass_margins_CIRCUMSCRIBED <= 0.5 and mass_margins_OBSCURED <= 0.5 and original_firstorder_Entropy_level2 <= 0.5 and original_firstorder_Kurtosis_level3 <= 0.5
+[-0.250] (support 0.58) mass_margins_SPICULATED <= 0.5 and original_shape2D_MajorAxisLength_level5 <= 0.5 and mass_shape_IRREGULAR <= 0.5
+[+0.327] (support 0.16) mass_margins_CIRCUMSCRIBED <= 0.5 and mass_margins_OBSCURED <= 0.5 and original_firstorder_Skewness_level1 > 0.5
+[+0.275] (support 0.16) mass_margins_CIRCUMSCRIBED <= 0.5 and mass_margins_OBSCURED > 0.5
+[+0.216] (support 0.19) mass_margins_ILL_DEFINED > 0.5 and mass_margins_SPICULATED <= 0.5 and original_shape2D_PerimeterSurfaceRatio_level4 <= 0.5
+[-0.197] (support 0.24) mass_margins_CIRCUMSCRIBED > 0.5 and mass_margins_SPICULATED <= 0.5 and original_glrlm_RunLengthNonUniformity_level5 <= 0.5
+[-0.136] (support 0.37) mass_margins_ILL_DEFINED <= 0.5 and mass_margins_MICROLOBULATED <= 0.5 and mass_margins_SPICULATED <= 0.5 and original_shape2D_PerimeterSurfaceRatio_level1 <= 0.5 and mass_shape_IRREGULAR <= 0.5
+[+0.165] (support 0.16) mass_margins_ILL_DEFINED > 0.5 and mass_margins_SPICULATED <= 0.5 and original_ngtdm_Contrast_level4 <= 0.5
+[+0.082] (support 0.35) mass_margins_CIRCUMSCRIBED <= 0.5 and mass_margins_SPICULATED <= 0.5 and original_shape2D_PerimeterSurfaceRatio_level4 <= 0.5
+[+0.076] (support 0.73) mass_margins_CIRCUMSCRIBED <= 0.5
+[+0.129] (support 0.07) mass_margins_SPICULATED <= 0.5 and original_firstorder_10Percentile_level2 <= 0.5 and mass_shape_IRREGULAR > 0.5
+[-0.133] (support 0.05) mass_margins_CIRCUMSCRIBED <= 0.5 and mass_margins_SPICULATED <= 0.5 and original_ngtdm_Contrast_level3 > 0.5
+[-0.036] (support 0.25) mass_margins_CIRCUMSCRIBED > 0.5 and original_shape2D_PerimeterSurfaceRatio_level1 <= 0.5
+[-0.046] (support 0.03) mass_margins_SPICULATED <= 0.5 and original_firstorder_10Percentile_level2 > 0.5 and mass_shape_IRREGULAR > 0.5 and original_glrlm_LongRunHighGrayLevelEmphasis_level2 <= 0.5
+[-0.004] (support 0.12) mass_margins_CIRCUMSCRIBED <= 0.5 and mass_margins_SPICULATED <= 0.5 and original_shape2D_PerimeterSurfaceRatio_level4 > 0.5
+\end{Verbatim}
+
+\section{Rules fired for holdout view 3121}
+\label{app:fired-3121}
+
+Based on the worked example in Section~\ref{sec:worked-example}.
+
+Aleph fires one clause:
+
+\begin{Verbatim}[breaklines=true,breakindent=1.5em,baselinestretch=1,vspace=0pt,fontsize=\footnotesize]
+1. malignant(A) :- mass_margins(A, spiculated).
+\end{Verbatim}
+
+PyGol fires four:
+
+\begin{Verbatim}[breaklines=true,breakindent=1.5em,baselinestretch=1,vspace=0pt,fontsize=\footnotesize]
+9. malignant(A) :- mass_margins(A, spiculated), glcm_ClusterShade(A, level1), glrlm_RunLengthNonUniformity(A, level3).
+26. malignant(A) :- mass_margins(A, spiculated), glrlm_LongRunHighGrayLevelEmphasis(A, level3), shape2D_Elongation(A, level3).
+31. malignant(A) :- mass_margins(A, spiculated), firstorder_Kurtosis(A, level2), shape2D_MajorAxisLength(A, level3).
+72. malignant(A) :- image_view(A, cc), mass_shape(A, irregular), glrlm_RunEntropy(A, level5).
+\end{Verbatim}
+
+RuleFit fires six, and the sum of their coefficients gives the score which decides the
+prediction:
+
+\begin{Verbatim}[breaklines=true,breakindent=1.5em,baselinestretch=1,vspace=0pt,fontsize=\footnotesize]
+2. [+1.217] mass_margins_SPICULATED > 0.5
+3. [+0.665] subtlety > 3.5 and mass_margins_CIRCUMSCRIBED <= 0.5 and mass_margins_OBSCURED <= 0.5 and original_shape2D_Elongation_level2 <= 0.5
+4. [+0.461] original_firstorder_Skewness_level3 <= 0.5 and mass_shape_IRREGULAR > 0.5
+9. [+0.327] mass_margins_CIRCUMSCRIBED <= 0.5 and mass_margins_OBSCURED <= 0.5 and original_firstorder_Skewness_level1 > 0.5
+7. [+0.261] mass_margins_CIRCUMSCRIBED <= 0.5 and mass_margins_OBSCURED <= 0.5 and original_firstorder_Entropy_level2 <= 0.5 and original_firstorder_Kurtosis_level3 <= 0.5
+16. [+0.076] mass_margins_CIRCUMSCRIBED <= 0.5
+Score: +3.007 (rules) +0.000 (intercept) = +3.007 -> MALIGNANT
+\end{Verbatim}

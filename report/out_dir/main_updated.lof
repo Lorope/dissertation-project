@@ -1,0 +1,27 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {3.1}{\ignorespaces An overview of the steps comprising the KDD process.}}{14}{figure.3.1}%
+\contentsline {figure}{\numberline {3.2}{\ignorespaces Examples of breast images and their corresponding lesion masks.}}{18}{figure.3.2}%
+\contentsline {figure}{\numberline {3.3}{\ignorespaces Examples of breast images before and after preprocessing.}}{19}{figure.3.3}%
+\contentsline {figure}{\numberline {3.4}{\ignorespaces Approximate calcification mask encompassing mostly non-calcification tissue as well as background.}}{21}{figure.3.4}%
+\contentsline {figure}{\numberline {3.5}{\ignorespaces Example of incorrectly annotated mask.}}{22}{figure.3.5}%
+\contentsline {figure}{\numberline {3.6}{\ignorespaces Example of mask falling within the erased pectoral muscle tissue.}}{23}{figure.3.6}%
+\contentsline {figure}{\numberline {3.7}{\ignorespaces Radiomics feature correlation plot.}}{27}{figure.3.7}%
+\contentsline {figure}{\numberline {3.8}{\ignorespaces Flow of lesion views from the CBIS-DDSM case descriptions to the modelling set.}}{35}{figure.3.8}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Histogram demonstrating an example of the effect of OptBinning.}}{37}{figure.4.1}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Holdout ROC curves}}{39}{figure.4.2}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Rule-coverage bars for the Aleph theory: one horizontal bar per clause, split into the positive and negative holdout examples it covers, restricted to the five highest-coverage clauses of its 12-clause theory.}}{42}{figure.4.3}%
+\contentsline {figure}{\numberline {4.4}{\ignorespaces Rule-coverage bars for the PyGol theory: one horizontal bar per clause, split into the positive and negative holdout examples it covers, restricted to the five highest-coverage clauses of its 75-clause theory.}}{42}{figure.4.4}%
+\contentsline {figure}{\numberline {4.5}{\ignorespaces Holdout view 3121: the preprocessed mammogram given to the models with the lesion ROI outlined.}}{43}{figure.4.5}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {B.1}{\ignorespaces scikit-learn's rendering of three fitted pipelines.}}{B-5}{figure.B.1}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {D.1}{\ignorespaces Rule-coverage bars for the Aleph theory on the training set.}}{D-3}{figure.D.1}%
+\contentsline {figure}{\numberline {D.2}{\ignorespaces Rule-coverage bars for the PyGol theory on the training set.}}{D-4}{figure.D.2}%
+\addvspace {10\p@ }

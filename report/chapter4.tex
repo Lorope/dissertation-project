@@ -1,0 +1,306 @@
+% !TEX root = main_updated.tex
+\chapter{Data Analysis}
+
+This chapter reports on the results of running the pipelines described in the preceding
+chapter. Section~\ref{sec:feature-engineering-hyperparam} covers the results of the steps
+prior to the actual model predictions. Section~\ref{sec:predictive-performance} reports
+on the predictive performance of the models and compares inter-model results.
+Section~\ref{sec:feature-set-contribution} is an investigation on the contribution of the
+radiomics versus clinical feature sets. Section~\ref{sec:ruleset-structure} analyses the
+structure of the rule sets Aleph and PyGol produced, and Section~\ref{sec:worked-example}
+walks through how the interpretable models classify an example. Finally,
+Section~\ref{sec:chapter-four-summary} is a chapter summary.
+
+\section{Feature engineering and hyperparameter selection}
+\label{sec:feature-engineering-hyperparam}
+
+Both radiomics filters were held fixed for every model, with a robust
+coefficient-of-variation threshold of 0.1 and a Spearman correlation threshold of 0.9 for
+reasons explained in Section~\ref{sec:feature-selection}. Of the 102 radiomics features
+entering the pipeline, 9 were dropped by the variance filter and 77 more by the
+correlation filter, leaving 16 at the binning stage. Together with the five clinical
+columns, 21 features reach the OptBinning discretiser. The variance filter mainly targets
+GLCM features, with 8 of the 9 losses being in that family. The correlation filter cuts
+across every family, removing 16 GLSZM features, 14 first-order, 14 GLCM, 13 GLRLM, 12
+GLDM, 5 shape and 3 NGTDM. The 16 surviving features, and the 9 removed by the dispersion
+filter, are listed in Appendix~\ref{app:surviving-features}.
+
+Every model consumes binned radiomics features for fairness since PyGol and Aleph can
+only learn from categorical features. All 16 surviving radiomics features were split into
+five bins, reaching the maximum number allowed by the settings, as described in
+Section~\ref{sec:encoding}. Therefore all levelN bin labels for radiomics features run
+from level1 to level5 in this chapter.
+
+Figure~\ref{fig:optbin-hist} shows the binner working on a feature with a straightforward
+interpretation: Major Axis Length, which is an approximate measure for lesion size.
+OptBinning produced five bins of increasing malignancy rate, deciding on the cutoffs
+based on the target label.
+
+\begin{center}
+   \includegraphics[width=0.86\linewidth]{assets/binning_aleph_cli_rad_original_shape2D_MajorAxisLength.pdf}
+   \captionof{figure}[Histogram demonstrating an example of the effect of OptBinning.]{Histogram demonstrating an example of the effect of OptBinning on shape2D\_\allowbreak{}MajorAxisLength bin edges. Top panel, pathology-split histogram with bin edges overlaid. Bottom panel, per-level malignant rate as well numerical bin edges. Note that the two panels' x-axes are unlinked, and the top panel is on a log axis.}
+   \label{fig:optbin-hist}
+\end{center}
+
+The hyperparameters selected via grid-search are shown in Table~\ref{tab:hyperparams} for
+the full set of features searched. Parameters not listed here were left as defaults and
+can be found in Appendix~\ref{app:defaults}. The configurations selected for the
+clinical-only and radiomics-only runs are given in
+Appendix~\ref{app:selected-single-set}.
+
+\begin{center}
+   \begin{minipage}{\linewidth}
+      \centering
+      \footnotesize
+      \begin{tabular}{l p{0.72\linewidth}}
+         \textbf{Model} & \textbf{Selected setting} \\
+         \hline
+         Aleph & \texttt{search=heuristic}, \texttt{evalfn=compression},
+         \texttt{clauselength=5}, \texttt{minacc=0.65}, \texttt{noise=30} \\
+         PyGol & \texttt{max\_literals=3}, \texttt{min\_pos=20}, \texttt{max\_neg=2} \\
+         CatBoost & \texttt{depth=6}, \texttt{learning\_rate=0.06},
+         \texttt{l2\_leaf\_reg=10}, \texttt{boosting\_type=Plain},
+         \texttt{auto\_class\_weights=Balanced}, \texttt{max\_ctr\_complexity=2},
+         \texttt{one\_hot\_max\_size=2} \\
+         RuleFit & \texttt{max\_rules=25}, \texttt{tree\_size=4}, \texttt{memory\_par=0.01} \\
+         Random Forest & \texttt{criterion=entropy}, \texttt{max\_features=0.3},
+         \texttt{min\_samples\_leaf=1}, \texttt{class\_weight=balanced\_subsample} \\
+         SVC & \texttt{kernel=poly}, \texttt{degree=4}, \texttt{C=0.01}, \texttt{coef0=1.0},
+         \texttt{gamma=0.1} \\
+      \end{tabular}
+      \captionof{table}[Hyperparameters selected by grid search on the full feature
+         set.]{Hyperparameters selected by grid search on the full feature set
+         (clinical and radiomics). Parameters not listed were left at their library
+         defaults (Appendix~\ref{app:defaults}).}
+      \label{tab:hyperparams}
+   \end{minipage}
+\end{center}
+
+\section{Predictive performance}
+\label{sec:predictive-performance}
+
+Every result in this chapter is measured on the holdout set. The holdout is 327 views,
+193 benign and 134 malignant, and Table~\ref{tab:holdout} gives every metric for the full
+feature set. The complete holdout table across all three feature sets is in
+Appendix~\ref{app:holdout-all}. The cross-validation scores from model selection are
+recorded in Appendix~\ref{app:cv}, and are not used as evidence for any claim made here.
+
+The six models cover 0.746 to 0.758 balanced accuracy, a spread of 0.012, with Random
+Forest at the top and Aleph at the bottom. Macro-F1 covers a similar range of 0.733 to
+0.746. The best score belongs to a black-box model and the second best to an ILP learner,
+and the four models between them are separated by 0.007.
+
+Aleph and PyGol emit hard labels. A theory either covers an example or it does not, and
+an example that no clause covers is assigned the negative class, so there is no score to
+threshold and no curve to draw. Both appear in Figure~\ref{fig:roc-curves} as single
+points on the ROC axes. Figure~\ref{fig:roc-curves} also reports AUC for the four models
+that produce a continuous score.
+
+\begin{center}
+   \footnotesize
+   \setlength{\tabcolsep}{4pt}
+   \begin{tabular}{l r r r r r r}
+      \textbf{Model} & \textbf{Accuracy} & \textbf{Balanced acc.}
+      & \textbf{Macro-P} & \textbf{Macro-F1} & \textbf{Sens.}
+      & \textbf{Spec.} \\
+      \hline
+      Aleph         & 0.737 & 0.746 & 0.738 & 0.735 & 0.798 & 0.694 \\
+      PyGol         & 0.749 & 0.753 & 0.746 & 0.746 & 0.776 & 0.731 \\
+      CatBoost      & 0.743 & 0.747 & 0.740 & 0.740 & 0.769 & 0.725 \\
+      RuleFit       & 0.749 & 0.749 & 0.743 & 0.744 & 0.746 & 0.751 \\
+      Random Forest & 0.746 & 0.758 & 0.750 & 0.745 & 0.821 & 0.694 \\
+      SVC           & 0.734 & 0.750 & 0.743 & 0.733 & 0.836 & 0.663 \\
+   \end{tabular}
+   \captionof{table}[Holdout performance on the full feature set]{Holdout performance on the full feature set (clinical and radiomics features). Macro-recall is omitted because in the binary case it equals balanced accuracy.}
+   \label{tab:holdout}
+\end{center}
+
+\begin{center}
+   \begin{minipage}{\linewidth}
+      \centering
+      \includegraphics[width=0.47\linewidth]{assets/roc_cli_rad.pdf}
+      \captionof{figure}[Holdout ROC curves]{Holdout ROC curves for the four scoring models on the full feature set, with Aleph and PyGol shown as single (FPR, TPR) points.}
+      \label{fig:roc-curves}
+   \end{minipage}
+\end{center}
+
+When trained on radiomics alone, every model falls to between 0.527 and 0.601 balanced
+accuracy. This is quantified in more detail in
+Section~\ref{sec:feature-set-contribution}.
+
+Since the models all make predictions on a shared holdout set, a paired comparison
+between model performance was conducted. The difference in balanced accuracy between
+models was calculated along with a 95\% confidence interval, which was calculated using
+the bootstrapped difference in balanced accuracy with 2000 resamples. Samples here are
+clustered by patient, since repeating the experiment would introduce new patients, not
+just new lesion-views.
+
+The $p$-values between two models were calculated using an exact McNemar test
+\citep{mcnemar1947} as recommended by \citet{dietterich1998}. This test focuses on the
+lesion-views on which the models disagree. Under equally accurate models, the number of
+disagreements would be evenly split between each model. The McNemar test calculates the
+probability of one model taking at least the observed share of the disagreements, if the
+two are equally accurate.
+
+\begin{center}
+   \footnotesize
+   \setlength{\tabcolsep}{4pt}
+   \begin{tabular}{l r l c r}
+      \textbf{A $-$ B} & \textbf{$\Delta$} & \textbf{95\% CI}
+      & \textbf{Disagreements (A / B)} & \textbf{$p$} \\
+      \hline
+      Aleph $-$ PyGol            & $-$0.007 & [$-$0.051, 0.040] & 21 / 25 & 0.66 \\
+      Aleph $-$ CatBoost         & $-$0.001 & [$-$0.042, 0.042] & 20 / 22 & 0.88 \\
+      Aleph $-$ RuleFit          & $-$0.002 & [$-$0.045, 0.040] & 18 / 22 & 0.64 \\
+      Aleph $-$ Random Forest    & $-$0.011 & [$-$0.043, 0.023] & 12 / 15 & 0.70 \\
+      Aleph $-$ SVC              & $-$0.003 & [$-$0.045, 0.040] & 21 / 20 & 1.00 \\
+      PyGol $-$ CatBoost         & $+$0.006 & [$-$0.041, 0.057] & 29 / 27 & 0.89 \\
+      PyGol $-$ RuleFit          & $+$0.005 & [$-$0.039, 0.050] & 26 / 26 & 1.00 \\
+      PyGol $-$ Random Forest    & $-$0.004 & [$-$0.049, 0.041] & 26 / 25 & 1.00 \\
+      PyGol $-$ SVC              & $+$0.004 & [$-$0.037, 0.047] & 28 / 23 & 0.58 \\
+      CatBoost $-$ RuleFit       & $-$0.002 & [$-$0.038, 0.034] & 14 / 16 & 0.86 \\
+      CatBoost $-$ Random Forest & $-$0.011 & [$-$0.049, 0.027] & 15 / 16 & 1.00 \\
+      CatBoost $-$ SVC           & $-$0.003 & [$-$0.042, 0.037] & 19 / 16 & 0.74 \\
+      RuleFit $-$ Random Forest  & $-$0.009 & [$-$0.044, 0.025] & 15 / 14 & 1.00 \\
+      RuleFit $-$ SVC            & $-$0.001 & [$-$0.040, 0.038] & 21 / 16 & 0.51 \\
+      Random Forest $-$ SVC      & $+$0.008 & [$-$0.029, 0.044] & 14 / 10 & 0.54 \\
+   \end{tabular}
+   \captionof{table}[Pairwise comparison of models on the holdout set.]{Pairwise comparison of models on the holdout set. $\Delta$ is the balanced accuracy of model A minus that of model B. ``Disagreements'' gives the views classified correctly by A only and by B only.}
+   \label{tab:pairwise}
+\end{center}
+
+No pair is separated by the data. The largest difference in the table is 0.011 balanced
+accuracy, between Aleph and Random Forest and again between CatBoost and Random Forest.
+Every interval contains zero, and the widest bounds anywhere are $-$0.051 and +0.057. The
+smallest McNemar $p$-value across the fifteen tests is 0.51.
+
+The null hypothesis $H_0^{ab}$ defined in Section~\ref{sec:hypotheses} is therefore not
+rejected for any of the fifteen pairs at $\alpha = 0.05$. The smallest observed $p$
+exceeds the threshold by an order of magnitude, so the tests came nowhere near to being
+significant. No interval estimates $\text{CI}_{95\%}(\Delta_{ab})$ extend beyond $\pm
+   0.06$ balanced accuracy, so a true difference larger than roughly six points is
+inconsistent with these data, while a smaller one cannot be excluded.
+
+Against the equivalence margin $\delta = 0.05$ set in Section~\ref{sec:hypotheses}, six
+of the eight ILP--baseline pairs satisfy $\text{CI}_{95\%}(\Delta_{ab}) \subset (-\delta,
+   +\delta)$, the widest of them reaching 0.049. PyGol $-$ RuleFit sits on the boundary at
+   [$-$0.039, 0.050] and PyGol $-$ CatBoost crosses it at [$-$0.041, 0.057]. Practical
+equivalence is therefore established for Aleph against all four baselines, and for PyGol
+against Random Forest and SVC. For the remaining two pairs the data are consistent with
+CatBoost or RuleFit being up to six points better than PyGol, so those comparisons are
+inconclusive rather than resolved in either direction.
+
+\section{Contribution of clinical and radiomics features}
+\label{sec:feature-set-contribution}
+
+Each model was refitted on each feature set alone. A set's contribution is the drop in
+holdout balanced accuracy when it is removed, measured with the same bootstrap interval
+and McNemar test described in Section~\ref{sec:predictive-performance}.
+Appendix~\ref{app:contribution} has the full table.
+
+Removing the clinical feature set costs every model between 0.157 (Random Forest) and
+0.222 (SVC) balanced accuracy. No confidence interval includes zero, with the closest
+lower bound being 0.080, and every McNemar test rejects equality at $p \le 2 \times
+   10^{-4}$. The disagreements also favour the predictions with the clinical set. For Aleph,
+103 lesion-views are correct only with the clinical feature set, compared to only 45
+correct without it.
+
+Removing the radiomics set moves balanced accuracy by at most 0.025 in either direction,
+and every confidence interval contains zero. Three of the six changes in balanced
+accuracy are positive and three negative. Five of the six McNemar tests return $p \ge
+   0.52$. For Aleph disagreements are equally split, 24--24. There is therefore no evidence
+that the radiomics features contribute anything to the models.
+
+\section{Structure of the learned rule sets}
+\label{sec:ruleset-structure}
+
+The three rule-producing models reach very different theory sizes on the same data. Aleph
+induced 12 clauses. PyGol induced 75. RuleFit kept 21 rules with a non-zero coefficient.
+Mean clause length was 2.67 body literals for Aleph, and 2.88 for PyGol. RuleFit averages
+3.0 conditions per rule. All three rule sets are reported in full in
+Appendix~\ref{app:theories}.
+
+\begin{center}
+   \begin{tabular}{lrrrrr}
+      \textbf{Model} & \textbf{Clauses} & \textbf{Mean literals} &
+      \textbf{Max literals} & \textbf{Mean covered} \\
+      \hline
+      Aleph & 12 & 2.667 & 4 & 19.750 \\
+      PyGol & 75 & 2.880 & 3 & 6.800 \\
+   \end{tabular}
+   \captionof{table}[Theory complexity analysis for Aleph and PyGol.]{Theory complexity analysis for Aleph and PyGol on the holdout set. Reports the number of clauses in the theory, the mean number of literals in each clause, the max number of literals, and the mean number of examples covered by each clause.}
+   \label{tab:theory-complexity}
+\end{center}
+
+\begin{center}
+   \includegraphics[width=0.86\linewidth]{assets/rule_coverage_fitted_aleph_cli_rad_test.pdf}
+   \captionof{figure}[Rule-coverage bars for the Aleph theory: one horizontal bar per clause, split into the positive and negative holdout examples it covers, restricted to the five highest-coverage clauses of its 12-clause theory.]{Rule-coverage bars for the Aleph theory: one horizontal bar per clause, split into the positive and negative holdout examples it covers, restricted to the five highest-coverage clauses of its 12-clause theory.}
+   \label{fig:coverage-aleph-test}
+\end{center}
+
+\begin{center}
+   \includegraphics[width=0.86\linewidth]{assets/rule_coverage_fitted_pygol_cli_rad_test.pdf}
+   \captionof{figure}[Rule-coverage bars for the PyGol theory: one horizontal bar per clause, split into the positive and negative holdout examples it covers, restricted to the five highest-coverage clauses of its 75-clause theory.]{Rule-coverage bars for the PyGol theory: one horizontal bar per clause, split into the positive and negative holdout examples it covers, restricted to the five highest-coverage clauses of its 75-clause theory.}
+   \label{fig:coverage-pygol-test}
+\end{center}
+
+Figures~\ref{fig:coverage-aleph-test} and~\ref{fig:coverage-pygol-test} display the 5
+clauses with the highest test-set coverage in the Aleph and PyGol theories. Aleph's
+coverage is more concentrated than PyGol's. The Aleph theory covers 166 holdout
+lesion-views with just 12 clauses, with a single clause \texttt{malignant(A) :-
+   mass\_\allowbreak{}margins(A, spiculated)} alone accounts for 54\% of the true positives.
+PyGol on the other hand needs 75 clauses to reach a coverage of 156 lesion-views. No
+single rule dominates, with its largest: \texttt{malignant(A) :-
+   mass\_\allowbreak{}shape(A, irregular), glrlm\_\allowbreak{}RunLengthNonUniformity(A,
+   level5)} covering 24. The same figures for the training set, with the training-set theory
+complexity, are in Appendix~\ref{app:train-coverage}.
+
+\section{A worked holdout case}
+\label{sec:worked-example}
+
+\begin{center}
+   \includegraphics[width=0.289\linewidth]{assets/example_3121_o.png}
+   \captionof{figure}[Holdout view 3121: the preprocessed mammogram given to the models with the lesion ROI outlined.]{Holdout view 3121: the preprocessed mammogram given to the models with the lesion ROI outlined.}
+   \label{fig:worked-example}
+\end{center}
+
+Holdout view 3121 in Figure~\ref{fig:worked-example} is a left CC view of an irregular,
+spiculated mass of subtlety 5, malignant on pathology. All six models classify it
+correctly. The three rule-based models get there by different routes.
+
+Aleph fires one clause of its twelve:
+
+\begin{Verbatim}[breaklines=true,breakanywhere=true,baselinestretch=1,vspace=0pt]
+malignant(A) :- mass_margins(A, spiculated).
+\end{Verbatim}
+
+PyGol fires four of its 75, all listed in Appendix~\ref{app:fired-3121}. Here is one of
+them:
+\begin{Verbatim}[breaklines=true,breakanywhere=true,baselinestretch=1,vspace=0pt]
+malignant(A) :- mass_margins(A, spiculated), glcm_ClusterShade(A, level1), glrlm_RunLengthNonUniformity(A, level3).
+\end{Verbatim}
+
+where level1 for cluster shade is everything below $-$345.6 and level3 for run-length
+non-uniformity is [841.7, 2044).
+
+RuleFit fires six of its 21 rules, summing to +3.007. Its largest term is
+\texttt{mass\_\allowbreak{}margins\_\allowbreak{}SPICULATED \textgreater{} 0.5} at
++1.217. All six rules, with their coefficients, are listed in
+Appendix~\ref{app:fired-3121}.
+
+\section{Summary}
+\label{sec:chapter-four-summary}
+
+Filtering removed the large majority of the radiomics features before any model saw them,
+and every survivor was discretised into the maximum number of bins the settings allowed.
+On the holdout set, all six models landed within a narrow band of one another on balanced
+accuracy, and the paired comparison could not separate any pair. Every confidence
+interval spanned zero and no McNemar test came close to rejecting equality. It was found
+that the clinical feature set contributes to the large majority of the performance for
+all models, while removing the radiomics features moved performance in both directions by
+an amount indistinguishable from noise. The rule-producing models reached that same
+shared level of performance with theories of very different size, Aleph's being far
+smaller than PyGol's and its coverage more concentrated.
+
+The next chapter covers the implication of the results presented in this chapter, and
+their relevance with regards to the current research.

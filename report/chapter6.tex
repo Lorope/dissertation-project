@@ -1,0 +1,258 @@
+% !TEX root = main_updated.tex
+\chapter{Conclusions}
+
+This chapter closes the dissertation. Section~\ref{sec:dissertation-summary} restates
+what was done and how the objectives set out in Section~\ref{sec:aim} were met.
+Section~\ref{sec:contributions} states what the work contributes and who can use it.
+Section~\ref{sec:limitations-future} sets out the limitations of the study and what a
+further study would need to change.
+
+\section{Summary of the dissertation}
+\label{sec:dissertation-summary}
+
+The question this dissertation set out to answer was whether a model that can state its
+reasoning has to classify less accurately than one that cannot. The setting for the test
+was the separation of benign from malignant breast masses in CBIS-DDSM, using radiomic
+features computed inside the lesion outline together with the BI-RADS descriptors
+recorded with it. Two inductive logic programming systems, Aleph and PyGol, were trained
+on that data and compared against CatBoost, RuleFit, a random forest and a support vector
+classifier, with the comparison arranged so that the learner was the only thing that
+differed between them.
+
+The review in Chapter~2 established that ILP has been used to classify disease from
+image-derived measurements in other medical domains, but not from mammographic radiomics,
+and that the published radiomics results on CBIS-DDSM come from image features alone and
+return nothing a reader can inspect (Objective~\ref{obj:lit}). Because the claim to be
+made was one of parity and not of superiority, the comparison was written as a hypothesis
+test with an equivalence margin fixed before any model was fitted, rather than as a
+ranking of scores (Objective~\ref{obj:method}, Section~\ref{sec:hypotheses}). A null
+result then puts a bound on the difference, and the parity claim rests on that bound.
+
+The dataset was not used as published (Objective~\ref{obj:data}). Four changes were made
+to the CBIS-DDSM-R extraction, two of them bug fixes, among them a join that had been
+discarding every lesion but one on any image holding several, and an audit of ROI
+retention removed 166 mass views whose intensity and texture features had been computed
+partly over pixels the preprocessing had erased. That left 1452 views from 798 patients,
+102 radiomic features and five clinical ones. Every model was then placed at the end of
+one pipeline that selected the feature block, filtered the radiomics down to 16 surviving
+columns, discretised what survived and encoded it for the model in question
+(Objective~\ref{obj:pipeline}), so no model received a transformation another did not.
+
+Hyperparameters were selected for each model by grouped five-fold cross-validation on the
+training side and the selected configuration refitted and evaluated on CBIS-DDSM's own
+test split (Objectives~\ref{obj:fit} and~\ref{obj:test}). The six models finished within
+0.012 balanced accuracy of one another. No pair was separated by an exact McNemar test,
+the smallest $p$ across the fifteen tests being 0.51, and no confidence interval on a
+paired difference excluded zero. Aleph is practically equivalent to all four baselines at
+the margin of $\delta = 0.05$ and PyGol to two of the four, so the parity hypothesis is
+supported for one ILP system outright and for the other against half the comparators.
+
+The learned theories were then read against the literature (Objective~\ref{obj:interp}).
+Aleph's twelve clauses are led by \texttt{malignant(A) :- mass\_\allowbreak{}margins(A,
+   spiculated)}, which alone accounts for 54\% of the true positives and names the
+descriptor \citet{liberman1998} report with the highest positive predictive value. Both
+theories show agreement of that kind, but the reading also showed where it stops. The
+clauses that are easy to read are built from the descriptors a radiologist assigned, the
+radiomic literals attached to them are hard to interpret, and PyGol's seventy-five
+clauses are more than a reader can check. The aim stated in Section~\ref{sec:aim} is
+therefore met in its first half and partly in its second, and the feature-set analysis
+explains why: the parity was obtained on a feature set whose useful content is almost
+entirely clinical. The first six objectives were met, the fourth of them with the caveat
+that the splitting of compound BI-RADS descriptors reached neither CatBoost nor PyGol,
+and the seventh only in part.
+
+\section{Research contributions}
+\label{sec:contributions}
+
+To the author's knowledge this is the first application of inductive logic programming to
+malignancy classification from mammographic radiomic features, and the first time an
+induced theory has been compared against conventional classifiers on this dataset under a
+shared protocol. The accuracy figures on their own are ordinary for this dataset. What is
+new is the model they belong to. A model whose entire content is twelve readable clauses
+classified this holdout as well as a gradient-boosted ensemble and a support vector
+classifier trained on the same rows, and no ILP--baseline pair differed by more than
+0.011 balanced accuracy. For the field this turns an assumption about interpretable
+models into a measured bound on one task, since a true difference larger than roughly six
+points is inconsistent with these data. In practice it means a rule learner is a usable
+choice on tabular lesion data of this kind wherever the decision has to be defensible to
+the person acting on it.
+
+The second contribution is a comparison between the two ILP systems away from the setting
+each has been reported in. PyGol has been shown to beat Aleph and a range of conventional
+baselines on medical image-derived features with two to ten training examples per class
+\citep{varghese2023neuro}. With 1125 training views that advantage did not reproduce.
+Aleph reached the same holdout accuracy with a theory of twelve clauses against PyGol's
+seventy-five, covering 19.8 holdout views per clause against 6.8, and PyGol was the one
+model whose cross-validation score sat well below the rest. Meta inverse entailment
+removes the mode declarations Aleph needs, and on this evidence the theory grows much
+larger once the training set is big enough for a covering search to generalise. The
+practical recommendation that follows is that theory size and per-clause coverage belong
+next to accuracy whenever interpretability is claimed, because two theories of equal
+accuracy can differ greatly in how readable they are.
+
+The third contribution is a measurement of where the predictive content of this dataset
+sits. On CBIS-DDSM masses the BI-RADS descriptors carry the signal and the radiomic
+features add nothing measurable on top of them. Removing the radiomics moved holdout
+balanced accuracy by at most 0.025 in either direction with every interval spanning zero,
+whereas removing the five descriptors cost between 0.157 and 0.222, and the best figures
+in the whole experiment came from models given no radiomics at all. Trained on radiomics
+alone every model fell to between 0.53 and 0.60. \citet{stefano2025} reached a comparable
+level from image features alone with a different pipeline, so two independent routes now
+agree on it. A radiomics result on CBIS-DDSM should therefore be reported next to a
+descriptor-only baseline, and an interpretability claim for a radiomics model should say
+which part of the rule the radiologist supplied.
+
+The fourth contribution is the correction and the audit of the extraction itself. The
+published CBIS-DDSM-R pipeline zeroes pixels rather than cropping, then extracts features
+from the processed image using the original mask, so a lesion sitting under the pectoral
+triangle or under the intensity threshold is described by a feature vector computed over
+blanks, and nothing in the extraction reports it. Measuring the retained fraction of
+every ROI is cheap and it found 397 affected rows, 62 of them with no lesion pixels left
+at all. Any study using this pipeline, or comparing against results produced with it, is
+exposed to the same fault, and the four fixes and the audit are recorded in
+Sections~\ref{sec:cbis-ddsm-r} and~\ref{sec:roi-exclusions} in enough detail to repeat.
+
+The last contribution is the software that made the comparison possible.
+\texttt{AlephClassifier} and \texttt{PyGolClassifier} present the scikit-learn estimator
+interface, so an ILP system can be cloned, tuned by grid search and dropped into a
+pipeline on the same terms as a random forest, with the Prolog interop held in a separate
+process so that a crash in it cannot take the experiment down
+(Appendix~\ref{app:implementation}). Only with both kinds of learner behind one interface
+could the tuning budget and every transformation be held identical between them, and the
+wrappers are reusable for any comparison of this shape on tabular data.
+
+\section{Limitations and future research and development}
+\label{sec:limitations-future}
+
+\subsection{Limitations}
+
+The scope of the claim is narrow in several ways. Only masses were modelled, for the
+reasons given in Section~\ref{sec:restricting-to-masses}, so nothing here speaks to
+calcifications. The unit of analysis is the lesion view and not the lesion, so the
+reported figures are per-view operating characteristics and a deployed system would still
+need a rule for combining a lesion's two projections. The evaluation rests on a single
+holdout of 327 views, which is why the intervals reach $\pm 0.06$ and why a small true
+difference between two of these models would not have been detected. That holdout is also
+CBIS-DDSM's own, split by BI-RADS category rather than by pathology, and every model lost
+five to seven points of balanced accuracy between cross-validation and the holdout, so
+the absolute level of the scores belongs to this partition and not to the task. Nothing
+was validated outside CBIS-DDSM, so the parity result is a statement about six learners
+on one dataset.
+
+The images themselves bound what the radiomic half of the experiment could show.
+CBIS-DDSM is digitised film carrying no pixel spacing, so shape features measure size in
+pixels of an unknown and varying scale, and intensity was normalised per image, which
+removes the absolute grey levels a texture feature would otherwise be read against. The
+masks were used as supplied. The zero-tolerance retention rule that removed the corrupted
+rows removed proportionally more MLO views than CC ones, 15.2\% against 4.4\%, so the
+surviving sample is mildly biased towards the projection the preprocessing damages less.
+
+Several decisions in the pipeline were fixed rather than searched, and each is a place
+where the result could move. The two radiomics filter thresholds were held at 0.1 and 0.9
+throughout, and the correlation filter broke ties by PyRadiomics column order rather than
+by predictive value. Every feature was cut into at most five bins because the ILP systems
+need categorical values, and for fairness the baselines were given the same binned table,
+so a decision taken for Aleph and PyGol also bounded what CatBoost and the random forest
+could extract from the radiomics. The compound BI-RADS descriptors were split for four of
+the six models, but the splitting reached neither CatBoost nor PyGol, so a margin
+recorded as both spiculated and ill-defined arrived at those two as a category of its
+own. No filtered feature classes were extracted and no stability analysis was possible,
+both of which the radiomics reporting recommendations ask for
+\citep{santinha2025,mariotti2025}.
+
+The interpretability finding carries the weakest evidence in the dissertation. The
+theories were read by the author, against the published predictive values of the BI-RADS
+descriptors, and not by a radiologist or through any measured study, while the aim asked
+for rules a radiologist can read. The ILP models also emit hard labels, so unlike the
+four scoring models they cannot be moved to a different operating point without inducing
+the theory again, and in a setting where a missed cancer and an unnecessary biopsy cost
+different amounts, that restriction matters.
+
+Within these limitations, what was shown is parity for view-level classification of
+CBIS-DDSM masses, on a feature set whose useful content is the radiologist's own
+descriptors, at one operating point per ILP system. That is a smaller statement than ILP
+matching black-box models in mammography, and it is the statement the evidence supports.
+The last of these limitations, the dependence on descriptors, leads directly to the next
+question, which is whether the vocabulary that makes these rules readable can be produced
+from the image without a radiologist having to fill in a form first.
+
+\subsection{Future research and development}
+
+The most direct extension is to repeat the experiment on better images. Repeating it on a
+digital dataset would separate two explanations that this study cannot: whether the
+radiomic features failed here because they duplicate what the descriptors already say, or
+because scanned film with no spacing metadata cannot support them. OPTIMAM offers
+full-field digital acquisitions with linked clinical data, at the cost of a licence
+application \citep{hallingbrown2021}, and CMMD offers digital images with
+biopsy-confirmed labels but would need the lesions outlined first \citep{cai2023}.
+Segmentation quality is the other half of that problem, and DCE-MRI now has a public
+dataset whose masks were produced automatically and then corrected by sixteen experts
+\citep{garrucho2025}. Mammography has no equivalent, and building one, or re-segmenting
+the CBIS-DDSM masses, would test directly how much of the radiomic result here is a mask
+problem.
+
+On the feature side, the recommendations this pipeline departed from give the list of
+things to change \citep{santinha2025,mariotti2025}. Resampling to a common physical
+spacing becomes possible as soon as the images carry it, filtered feature classes such as
+wavelet and Laplacian-of-Gaussian transforms would extend the feature space in the
+direction \citet{stefano2025} took, repeat segmentations would allow the unstable
+features to be dropped before modelling, and shrinkage during model fitting would replace
+two fixed thresholds with a selection that responds to the data. The same applies to the
+discretisation. Bin count and monotonicity constraints could be searched alongside the
+model parameters instead of being fixed at five bins, or discretisation could be dropped.
+ILP systems that reason over numbers directly, by lazy evaluation \citep{srinivasan1999},
+by synthesising numerical values \citep{hocquette2023} or by learning feature ranges
+\citep{cyrus2026}, would let a clause state a bound on a measurement rather than name a
+bin, which is both more informative to read and closer to how a radiologist describes
+size.
+
+Extending the work to calcifications is where relational learning has something to offer
+that this study could not exercise. A calcification cluster is a set of objects with
+shapes and a spatial arrangement, and BI-RADS describes it in those terms, by morphology
+and by distribution \citep{dorsi2013}. A fixed-length feature vector has to summarise
+that structure before a model sees it, whereas ILP represents relations between objects
+natively, so the relations themselves, such as the distance between neighbouring
+calcifications or the shape they are arranged along, could be handed to the learner as
+predicates. Doing this needs segmentation of individual calcifications rather than the
+approximate cluster outlines CBIS-DDSM inherits from DDSM, which is why it was out of
+scope here. Two smaller items belong with it: aggregating a lesion's views into a single
+prediction, which Section~\ref{sec:view-level-prediction} deferred, and extending the
+compound descriptor splitting to CatBoost and PyGol so that all six models see the same
+categories.
+
+Interpretability was asserted in this work and should be measured. A study putting the
+theories in front of radiologists, asking whether the clauses match how they would
+justify a call and whether they would accept or reject each one, would test the property
+this work claims, and it would also show whether seventy-five clauses can be used at all.
+Such an evaluation should also include the alternatives, because RuleFit explains a
+single prediction as clearly as either ILP system (Section~\ref{sec:worked-example}), and
+post-hoc attribution over the opaque models produces explanations of a third kind, so a
+fair test of readable models has to compare against both and not only against an
+unexplained black box.
+
+The operating point of the ILP models also needs work. An ILP theory sits wherever the
+search left it, and Section~\ref{sec:comparable-performance} noted that moving it means
+inducing the theory again. Inducing a family of theories across a range of noise and
+minimum precision settings, and reporting the sensitivity and specificity each one
+reaches, would give an ILP system something comparable to the curve a scoring model
+offers. It would also show whether a theory tuned towards sensitivity, which is the
+direction a screening service would want, stays as short and as readable as the one
+reported here.
+
+Taken together, these lines lead to a system in which the readable vocabulary is produced
+from the image and not supplied by the reader. Segmentation, a network trained to predict
+the BI-RADS descriptors from pixels, and an ILP theory reasoning over those predicted
+descriptors together with the radiomic features would keep the clauses in the language a
+report is written in without requiring a radiologist to fill the form in first.
+\citet{varghese2023neuro} take a comparable route on retinal images, where continuous
+vascular measurements become predicates and the theory is learned over them. The
+intermediate descriptor predictions would be checkable in their own right, which is a
+property that neither an end-to-end network nor the pipeline built here can offer.
+
+The result of this dissertation is limited in scope. On CBIS-DDSM masses, a theory of
+malignancy written in twelve clauses that a reader can check against the BI-RADS
+literature classified a held-out set as accurately as four conventional classifiers given
+the same data, and the difference was small enough to bound. The qualifications carry as
+much weight as the finding, because the readable content of those clauses came from the
+radiologist and not from the radiomics. Whether the result holds on digital images, on
+decisions made per lesion, and under the judgement of clinicians, remains to be tested.

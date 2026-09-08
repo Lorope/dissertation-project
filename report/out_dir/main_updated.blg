@@ -1,0 +1,55 @@
+This is BibTeX, Version 0.99e (TeX Live 2026)
+Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+The top-level auxiliary file: main_updated.aux
+The style file: plainnat.bst
+Database file #1: references.bib
+Warning--entry type for "riguzzi_aleph_swi" isn't style-file defined
+--line 3 of file references.bib
+Warning--entry type for "pyswip" isn't style-file defined
+--line 840 of file references.bib
+Warning--entry type for "janus" isn't style-file defined
+--line 848 of file references.bib
+Warning--empty year in riguzzi_aleph_swi
+Warning--empty year in janus
+You've used 83 entries,
+            2773 wiz_defined-function locations,
+            1163 strings with 26713 characters,
+and the built_in function-call counts, 52502 in all, are:
+= -- 4559
+> -- 4221
+< -- 44
++ -- 1418
+- -- 1333
+* -- 4896
+:= -- 8311
+add.period$ -- 338
+call.type$ -- 83
+change.case$ -- 688
+chr.to.int$ -- 81
+cite$ -- 168
+duplicate$ -- 1839
+empty$ -- 3380
+format.name$ -- 1446
+if$ -- 10729
+int.to.chr$ -- 3
+int.to.str$ -- 1
+missing$ -- 81
+newline$ -- 502
+num.names$ -- 334
+pop$ -- 1252
+preamble$ -- 1
+purify$ -- 606
+quote$ -- 0
+skip$ -- 1596
+stack$ -- 0
+substring$ -- 1835
+swap$ -- 207
+text.length$ -- 16
+text.prefix$ -- 0
+top$ -- 0
+type$ -- 893
+warning$ -- 2
+while$ -- 386
+width$ -- 0
+write$ -- 1253
+(There were 5 warnings)

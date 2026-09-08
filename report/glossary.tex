@@ -1,14 +1,22 @@
-% $Id: glossary.tex 1789 2010-09-28 16:30:23Z jabriffa $
+% !TEX root = main_updated.tex
 
-% use this section to compile a list of symbols used in your dissertation,
-% if necessary
-\begin{dictionary}{Glossary}
-\item[$A_f$] The source message, being a sequence of $f$ source symbols $a_1 a_2 \ldots a_f$
-\item[$a_i$] The $i^{th}$ symbol in the source message, where $a_i \in S_m$
-\item[$B_g$] The decoded message, being a sequence of $g$ source symbols $b_1 b_2 \ldots b_g$
-\item[$b_i$] The $i^{th}$ symbol in the decoded message, where $b_i \in S_m$
-\item[$C_h$] The transmitted (compressed) message, being a sequence of $h$ Tunstall codewords $c_1 c_2 \ldots c_h$
-\item[$c_i$] The $i^{th}$ codeword in the transmitted message, where $c_i \in T_n$
-\item[$D_h$] The received (compressed) message, which for a complete Tunstall code is a sequence of $h$ Tunstall codewords $d_1 d_2 \ldots d_h$
-\item[$d_i$] The $i^{th}$ codeword in the received message, where $d_i \in T_n$ for a complete Tunstall code
+\begin{dictionary}{Glossary of Symbols}
+   \item[$B$] Background knowledge given to an ILP system, expressed as a logic program
+   \item[$E^{+}$, $E^{-}$] The positive and negative examples given to an ILP system
+   \item[$H$] The hypothesis induced by an ILP system, a set of clauses forming a theory
+   \item[$\models$] Logical entailment
+   \item[$\bot$] The bottom clause, the most specific clause covering a given example
+   \item[$\square$] The empty clause, the most general hypothesis
+   \item[$\preceq$] Generality ordering over clauses, read as ``is more general than''
+   \item[$\mathrm{BA}(m)$] Balanced accuracy of model $m$ on the held-out test set
+   \item[$\Delta_{ab}$] Difference in balanced accuracy between models $a$ and $b$
+   \item[$H_0^{ab}$, $H_1^{ab}$] Null and alternative hypotheses for the model pair $(a,b)$
+   \item[$\alpha$] Significance level of a hypothesis test, fixed at 0.05
+   \item[$\delta$] Equivalence margin on $\Delta_{ab}$, fixed at 0.05 balanced accuracy
+   \item[$rCV(x)$] Robust coefficient of variation of feature $x$, $IQR(x) / \abs{med(x)}$
+   \item[$Q_1$--$Q_3$] First quartile, median and third quartile of a feature
+   \item[$\tau$] Threshold below which a feature is dropped by the dispersion filter
+   \item[$\rho_{ij}$] Spearman rank correlation between features $i$ and $j$
+   \item[$\gamma$] Threshold at or above which two features are treated as redundant
+   \item[$G_i$] Group of features correlated with feature $i$ at or above $\gamma$
 \end{dictionary}

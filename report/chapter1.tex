@@ -1,148 +1,98 @@
-% $Id: chapter1.tex 1790 2010-09-28 16:46:40Z jabriffa $
-
+% !TEX root = main_updated.tex
 \chapter{Introduction}
 
-\section{Dissertation Format}
-This template is provided to facilitate the process of writing up your
-dissertation while ensuring its format is consistent with requirements.
-In using this template, \emph{do not}, under any circumstances, make any
-changes to the class file provided.
-In particular, do not attempt to make any changes to the title page, the
-statement of originality, or the copyright page.
+This dissertation tests whether a model that explains its predictions is less accurate
+than one that does not. Two inductive logic programming systems are trained to separate
+benign from malignant breast masses in the CBIS-DDSM mammography dataset, using radiomic
+and clinical features, and their accuracy on a held-out test set is compared against four
+conventional classifiers trained on exactly the same data. The comparison is set up as a
+statistical test of parity rather than a reading of the scores.
+Section~\ref{sec:background} gives the background to the problem, Section~\ref{sec:aim}
+states the aim and objectives, Section~\ref{sec:intro-research-approach} outlines the
+research approach, and Section~\ref{sec:outline} describes the structure of the rest of
+the report.
 
-Use of this template is not mandatory; if you choose not to use it, then you
-must make your final layout resemble this output as closely as possible.
-In particular, the textual content and layout of the title page, statement of
-originality, and copyright page must not be changed.
+\section{Background}
+\label{sec:background}
 
-\section{Using \LaTeX{}}
+Screening mammography reduces deaths from breast cancer, but a large share of what it
+flags turns out to be benign on assessment \citep{laubysecretan2015,marmot2013}. Deciding
+whether a flagged lesion is malignant is therefore a routine part of the screening
+pathway, and it is a decision that readers disagree on \citep{beam1996,elmore2009}.
+Machine learning has been applied to it since the late 1990s \citep{lehman2015}, and
+convolutional networks now match or beat single readers in retrospective evaluation
+\citep{mckinney2020,rodriguezruiz2019}. Those networks work from raw pixels, so nothing
+inside them corresponds to a descriptor a radiologist would use, and that opacity is
+reported as a barrier to their adoption in breast imaging \citep{lokaj2024}.
 
-\subsection{Supported platform}
-The supported platform for this template is a system with:
-\begin{itemize}
-\item An Ubuntu 10.04 operating system
-\item The \verb|texlive-full| package installed
-\end{itemize}
-This setup is available at least in the Duck/Swan labs, and is supported by
-FEPS IT.
-The template itself is kept as simple as possible, to facilitate its use on
-other systems.
+Radiomics works from a different input. Instead of pixels it extracts a large set of
+named, standardised measurements from the lesion, describing its shape, intensity and
+texture \citep{lambin2012,gillies2016,zwanenburg2020}. Inductive logic programming (ILP)
+takes this one step further, since it learns logical rules from examples and background
+knowledge \citep{muggleton1991,cropper2022}, and the rules are the model, each one a
+short list of conditions a clinician can read and check against what is known about
+malignant lesions. ILP has been used to classify disease from image-derived measurements
+in other medical domains \citep{varghese2023neuro}, but not, as far as the author is
+aware, to classify mammographic lesions from radiomic features. The two systems used here
+are Aleph \citep{srinivasan2001}, the standard implementation, and PyGol
+\citep{varghese2024}, a recent system that removes most of the hand-written setup Aleph
+needs.
 
-The template also assumes the installation of the GNU make system.
-To compile the template into a PDF, simply issue the \verb|make| command
-in the template folder, from a terminal.
+\section{Research Aim and Objectives}
+\label{sec:aim}
 
-\subsection{Adding figures}
-The simplest way to add figures is to use the \verb|graphicx| package, as shown
-in the example that produces Figure~\ref{fig:sample}.
-\LaTeX{} automatically finds a suitable place to lay out the figure.
-A number of graphic formats are supported -- please refer to the package
-documentation for further details.
+The aim of this project is to build a rule-learning pipeline, using inductive logic
+programming, that separates benign from malignant breast masses using radiomic and
+clinical features as accurately as conventional opaque classifiers do, while returning
+its reasoning as diagnostic rules a radiologist can read.
 
-\begin{figure}[tp]
-   \begin{center}
-      \subcaptionbox{Diagrammatic representation}{
-         \includegraphics[width=0.45\textwidth]{Figures/cluster}
-         }
-      \subcaptionbox{Photo of the Tempest cluster}{
-         \includegraphics[width=0.45\textwidth]{Figures/tempest}
-         }
-   \end{center}
-   \caption{An example figure, with two parts}
-   \label{fig:sample}
-\end{figure}
+\begin{enumerate}[ref=\arabic*]
+   \item \label{obj:lit} To survey the literature on mammographic screening, radiomics
+         and inductive logic programming, and to establish where ILP over
+         image-derived features has already been attempted and what remains open.
+   \item \label{obj:method} To select a research methodology to compare learning algorithms and to express the claims of this work as a hypothesis that can be tested statistically.
+   \item \label{obj:data} To assemble a reproducible preprocessed dataset from CBIS-DDSM.
+   \item \label{obj:pipeline} To implement an identical transformation-fitting pipeline for every model to isolate its performance as an independent variable.
+   \item \label{obj:fit} To learn rule sets with Aleph and PyGol and to fit four
+         comparison models, tuning each by cross-validated grid search.
+   \item \label{obj:test} To evaluate all models on a held-out set, and test the hypothesis.
+   \item \label{obj:interp} To evaluate the interpretability of learned theories.
+\end{enumerate}
 
-\subsection{Adding tables}
-Tables are handled in a similar way to figures, although in this case the text
-is entered directly in the source file.
-An example is given in Table~\ref{tab:sample}.
+\section{Research Approach}
+\label{sec:intro-research-approach}
 
-\begin{table}[tp]
-   \begin{minipage}{\textwidth}
-      \begin{center}
-         \begin{tabular}{l|c}
-            Operation            & Speed \\
-            \hline
-            Add, Mul, Mul-Add    & 8 \\
-            Reciprocal           & 2 \\
-            Divide               & 0.88 \\
-            Divide Intrinsic     & 1.6 \\
-            \hline
-            Recip.\ Square Root  & 2 \\
-            Square Root          & 1 \\
-            \hline
-            Logarithm            & 2 \\
-            Exponent             & 1 \\
-            \hline
-            Sin, Cos Intrinsics  & 2 \\
-            Sin, Cos, Tan        & Slow \\
-         \end{tabular}
-      \end{center}
-   \end{minipage}
-   \caption{An example table, showing speed in operations per cycle per
-   multiprocessor}
-   \label{tab:sample}
-\end{table}
+The project loosely follows the Knowledge Discovery in Databases (KDD) process of
+\citet{fayyad1996}, which Section~\ref{sec:research-approach} works through in full.
 
-\subsection{Adding equations}
-One of the strong points of \LaTeX{} is its formatting of mathematical notation.
-It can easily handle numbered equations, as in the recursive formula:
-\begin{equation}
-\alpha(\iota,x_2) = \sum_{x_1,d_{\iota-1}} \alpha(\iota-1,x_1)
-   \prob{ \vec{r}_{n(\iota-1)+x_1,n\iota+x_2}, \vec{t}_{\iota-1} }
-\end{equation}
-or math within the main body of text, for example to specify $1 \leq \iota
-< N$.
-More complex equations are also handled with ease, as in the following case,
-where the equation is too long to fit in a single line:
-\begin{equation}
-\prob{\vec{r}_{0,n\iota+x_2}, \varsigma_{n\iota}=x_2}
-= \sum_{x_1,d_{\iota-1}} \left[
-\begin{aligned}
-   & \prob{\vec{r}_{0,n(\iota-1)+x_1}, \varsigma_{n(\iota-1)}=x_1} \\
-   & \times \prob{ \vec{r}_{n(\iota-1)+x_1,n\iota+x_2}, \vec{t}_{\iota-1} }
-\end{aligned} \right]
-\end{equation}
+The dataset is CBIS-DDSM \citep{lee2017,lee2016tcia}, a curated subset of the Digital
+Database for Screening Mammography \citep{heath2001}, chosen because it supplies
+expert-drawn ROI masks, BI-RADS descriptors and a pathology-confirmed label for every
+lesion. The image preprocessing and radiomics extraction are taken from CBIS-DDSM-R
+\citep{data10110179}, a published pipeline built for this dataset. Only masses are used,
+each view of a lesion is treated as a separate example, and views whose ROI the
+preprocessing erased are dropped. The radiomic features are filtered down to a workable
+count and then binned, since the ILP systems cannot take continuous values, and every
+model receives the same transformed table. Aleph and PyGol are compared against CatBoost,
+RuleFit, a random forest and a support vector classifier. Each model is the last step of
+an identical pipeline, has its hyperparameters selected by cross-validated grid search,
+and is evaluated on the official CBIS-DDSM test split, first with the full feature set
+and then with the radiomic and clinical blocks on their own. The hypothesis that an ILP
+model classifies these lesions about as well as an opaque baseline is tested pairwise
+with an exact McNemar test, and the difference in balanced accuracy between each pair is
+given a patient-clustered bootstrap confidence interval and compared against an
+equivalence margin of five points.
 
-\subsection{Adding code fragments}
-Code fragments in \LaTeX{} can be added using the \verb|verbatim| environment,
-as shown in the example below.
-Remember to set the line spacing as shown, or you'll end up with double-spaced
-code listings.
+\section{Dissertation Outline}
+\label{sec:outline}
 
-\begin{singlespace}
-\begin{verbatim}
-typedef int v4si __attribute__ ((vector_size (16)));
-
-void ArrayAdd(int *c, const int *a, const int *b, int n)
-   {
-   const v4si *va = (const v4si *)a;
-   const v4si *vb = (const v4si *)b;
-   v4si *vc = (v4si *)c;
-   int i = 0;
-   if(n > 4)
-      for(; i < n / 4; i++)
-         vc[i] = va[i] + vb[i];
-   for(i *= 4; i < n; i++)
-      c[i] = a[i] + b[i];
-   }
-\end{verbatim}
-\end{singlespace}
-
-\subsection{Adding references}
-One of the more convenient facilities provided by \LaTeX{} is the handling of
-references using \BibTeX.
-This allows you to completely separate the bibliography database from the
-citations within the text, and more importantly from the way these are
-formatted.
-\BibTeX support a number of reference types; examples are given in this
-template for:
-\begin{itemize}
-\item Conference papers \cite{bsw10icc}
-\item Journal articles \cite{gamal}
-\item Dissertations \cite{tunstall}
-\item Books \cite{press}
-\item User or technical manuals \cite{cuda-pg,netpbm}
-\item Technical Reports \cite{bw1994}
-\item Other material that cannot be easily classified \cite{farrell}
-\end{itemize}
+Chapter 2 reviews breast screening and the BI-RADS lexicon, machine learning in
+mammography, radiomics, inductive logic programming and the baseline models, and states
+the gap this work addresses. Chapter 3 describes the dataset and its preparation, the
+feature selection and encoding, the six models and the experimental protocol. Chapter 4
+reports the results, from the selected hyperparameters through to one holdout case worked
+from mammogram to rule. Chapter 5 discusses those results against the literature, and
+Chapter 6 evaluates the work against its objectives and closes with the contributions,
+the limitations and directions for future work. The appendices hold the data usage
+checklist, implementation details, the hyperparameter grids, additional results and the
+full learned theories.

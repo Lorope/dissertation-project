@@ -1,0 +1,297 @@
+% !TEX root = main_updated.tex
+\chapter{Discussion}
+
+This chapter explains the results of Chapter 4 with reference to the work reviewed in
+Chapter 2. Section~\ref{sec:comparable-performance} deals with the central finding, that
+the ILP models matched the opaque baselines. Section~\ref{sec:critical-evaluation} asks
+how much the resulting explainability is worth, and Section~\ref{sec:radiomics-power}
+addresses the failure of the radiomic features to contribute to predictions, and
+Section~\ref{sec:chapter-five-summary} summarises the chapter.
+
+\section{Comparable model performance with added transparency}
+\label{sec:comparable-performance}
+
+None of the pairwise comparisons in Section~\ref{sec:predictive-performance} demonstrated
+the superior performance of any model evaluated here. Every model was trained on the same
+features and the same split, with hyperparameters selected by the same procedure, so the
+model was the only thing that varied between them. On that comparison, Aleph and PyGol
+classified the holdout as accurately as all the other models. The confidence intervals
+are wide enough to accommodate a difference of $\le 0.06$ in either direction, however.
+Stated against the framework of Section~\ref{sec:hypotheses}, $H_0^{ab}$ survives every
+one of the fifteen pairwise tests. This is the outcome the parity hypothesis predicts,
+but failing to reject $H_0^{ab}$ is not a demonstration that the models are identical,
+and with 327 holdout lesion-views the tests would not reliably detect a small true
+difference. The equivalence margin is not met by all models. Aleph is practically
+equivalent to all four baselines at $\delta = 0.05$, whereas PyGol clears the margin
+against Random Forest and SVC but not against CatBoost or RuleFit, whose intervals reach
+0.057 and 0.050. A modest advantage to those two baselines over PyGol therefore cannot be
+ruled out. Based on the evidence available, both ILP systems sit alongside the opaque
+baselines rather than below them, with Aleph having a stronger case than PyGol.
+
+Given the cost of opacity set out in Section~\ref{sec:ml-in-mammos}, this means that on
+this task and this dataset an ILP theory is a readable alternative to a black-box model
+at no measurable cost in performance.
+
+\subsection{The metrics in clinical terms}
+
+Sensitivity is the proportion of malignant views the model called malignant, and
+specificity the proportion of benign views it called benign \citep{altman1994sens}. The
+pathology labels come from biopsy for every view except the benign-without-callback ones,
+so the population is one of lesions a reader had already flagged, not a screening
+population. In that setting the improvement of most value is higher specificity at the
+same sensitivity, because each benign lesion correctly ruled out is a biopsy avoided, and
+unnecessary work-up is one of the harms \citet{marmot2013} weigh against the benefit of
+screening. Five of the six models have a higher sensitivity than specificity on the
+holdout, with sensitivity between 0.77 and 0.84 and specificity between 0.66 and 0.73.
+RuleFit is the exception, with the two nearly equal. Aleph misses one malignant view in
+five and refers three benign views in ten.
+
+Precision depends on how common malignancy is in the set being scored
+\citep{altman1994ppv}. Malignant views make up 41\% of the holdout, which is far above
+the prevalence among screening recalls, so the precision figures apply to this test set
+only. Balanced accuracy is the mean of sensitivity and specificity and does not change
+with prevalence \citep{brodersen2010}, which is one reason it was the primary metric. The
+other is that it gives the empty theory no credit
+(Section~\ref{sec:experimental-protocol}).
+
+AUC is the probability that a randomly chosen malignant view scores higher than a
+randomly chosen benign one \citep{hanley1982}, and it covers every threshold a scoring
+model could be set to. The four scoring models reach 0.80 to 0.83 on the full feature set
+(Figure~\ref{fig:roc-curves}). Aleph and PyGol have no AUC because a theory either covers
+a view or does not, so each is a single operating point. A scoring model can be moved
+along its curve once the cost of each kind of error is known. An ILP model can only be
+moved by inducing the theory again under different noise or precision settings, and its
+operating point is a by-product of the search, not a choice.
+
+\subsection{Published results on this dataset}
+
+To the author's knowledge no published study has classified CBIS-DDSM masses from
+radiomic and BI-RADS descriptors together, so there is no directly comparable figure for
+Table~\ref{tab:holdout}. The nearest is the radiomics arm of \citet{stefano2025},
+introduced in Section~\ref{sec:gaps}. On masses it reached a test AUC of 67\% and an
+accuracy of 61\%. Their EfficientNet reached an AUC of 82\% and an accuracy of 78\% on
+masses, a balanced accuracy of 76\%. The models here reach 0.75 balanced accuracy and
+0.80 to 0.83 AUC on the full feature set, and 0.53 to 0.60 balanced accuracy with
+radiomics alone. Taken at face value, the clinical descriptors bring every model here
+level with their deep network, and the radiomics-only runs match their radiomics arm.
+
+Three differences limit the comparison. \citet{stefano2025} kept 1219 of the 3568
+lesion-views, 638 of them masses, excluding masks that did not represent the lesion, and
+the criterion is not stated precisely enough to reproduce, whereas this work kept 1452
+mass views under the retention rule of Section~\ref{sec:roi-exclusions}. Their split was
+a stratified ten-fold cross-validation with 30\% held out, and the paper does not say
+whether it was made by patient, so the two views of one lesion may have fallen on either
+side of the boundary, which Section~\ref{sec:view-level-prediction} argued inflates the
+score. Finally, their accuracy is reported without the class balance of the subset and
+without balancing. If the subset kept the benign share of the full dataset, 59\%, a model
+that called every lesion benign would score within two points of their 61\% test
+accuracy.
+
+\subsection{Expectations from the literature}
+
+The models perform differently from expectations covered in Chapter~2 in two ways. Random
+forest is supposed to be the strongest classifier for radiomics tasks as per the review
+in Section~\ref{sec:baselines}, but it was not measurably better in this task. PyGol was
+reported to have beaten Aleph and a set of baseline models on the retinal classification
+task covered in Section~\ref{sec:ilp-from-images}, and did not do so here. This work is
+not a conclusive refutation of those claims. This is especially true for the random
+forest result, since the feature-set analysis of
+Section~\ref{sec:feature-set-contribution} shows that the radiomics block contributed
+almost nothing on this dataset, and the reported advantage was on radiomic features.
+
+The PyGol result has a plausible explanation in the setting. \citet{varghese2023neuro}
+learned from two to ten examples per class with continuous measurements cut into one
+hundred bins. Here there are 1125 training views and five bins per feature. On that data
+Aleph's compression-guided covering search found twelve clauses that generalise, while
+PyGol's minimum-positive and maximum-negative constraints produced seventy-five narrow
+ones (Section~\ref{sec:ruleset-structure}). The cross-validation scores in
+Appendix~\ref{app:cv} are not evidence for the parity claim, but they agree with this
+reading: PyGol's selected configuration scored well below every other model in
+cross-validation and only drew level on the holdout. Every other model lost five to seven
+points of balanced accuracy between cross-validation and the holdout. A drop shared by
+all of them is a property of CBIS-DDSM's partition rather than of any learner.
+\citet{lee2017} split each lesion type by BI-RADS assessment category rather than by
+pathology, and the holdout leans benign while the training set is balanced.
+
+\section{Critical evaluation of the interpretability claim}
+\label{sec:critical-evaluation}
+
+The case for ILP interpretability is usually made by showing a rule that reads as a
+person would explain the decision, as in the stop-sign detector of
+\citet{chaghazardi2023}, whose single clause tests for a word matching ``stop''. As
+Section~\ref{sec:ilp-interpretability} noted, the argument depends on the background
+predicates already being concepts a person uses. That holds for the BI-RADS descriptors,
+which are the lexicon a radiologist reports in \citep{dorsi2013}, and it does not hold
+for the radiomic features. The theories are considered here with that distinction in
+mind.
+
+\subsection{Rules that agree with the lexicon}
+
+In ILP the rules are the model, and here they agree with the medical literature in
+several places. For example, the Aleph rule with the highest coverage is
+\texttt{malignant(A) :- mass\_\allowbreak{}margins(A, spiculated)}, and for PyGol it is
+\texttt{malignant(A) :- mass\_\allowbreak{}shape(A, irregular),
+   glrlm\_\allowbreak{}RunLengthNonUniformity(A, level5).} \citet{liberman1998} report
+spiculated margins at 81\% positive predictive value and irregular shape at 73\%, the two
+highest among the mass descriptors, which agrees with the theories produced by the ILP
+systems. Spiculated margins or an irregular shape appear in 54 of PyGol's 75 clauses, and
+ill-defined margins in five of Aleph's twelve, so both searches settled on the
+descriptors the literature ranks highest.
+
+Of Aleph's twelve clauses, two use clinical descriptors alone, seven combine a descriptor
+with radiomic conditions and three are radiomic only. PyGol's split is one, 65 and nine.
+In both theories the readable part of a clause is usually a descriptor, with radiomic
+literals attached to narrow it.
+
+\subsection{The radiomic literals}
+
+On the other hand, the fact that PyGol's highest-coverage clause contains
+\texttt{glrlm\_\allowbreak{}RunLengthNonUniformity} links back to the radiomics
+interpretability problem raised by \citet{rizzo2018}. It measures how unevenly the runs
+in the region are distributed over run lengths, and takes a low value when they are
+spread evenly \citep{galloway1975,zwanenburg2020}. While this is difficult to interpret,
+it is also highly correlated with \texttt{shape2D\_\allowbreak{}MajorAxisLength} in this
+data (Spearman $\rho = 0.829$) and with the pixel area of the mask ($\rho = 0.846$). The
+feature is not normalised for region size, so a larger region has more runs and a higher
+value whatever its texture. The clause therefore amounts to a statement that a large
+irregular mass is malignant, which is clinically sensible but is not what the literal
+says. A transparent literal is not always an interpretable one. Even so, the radiomic
+literals add something, because the reasoning is written down and can be challenged.
+
+Five of PyGol's clauses test for the compound value
+irregular-architectural\_\allowbreak{}distortion as a category disjoint from irregular,
+because PyGol received the descriptor unsplit (Section~\ref{sec:encoding}). The theory
+needed separate clauses for two values that a reader knows to overlap.
+
+\subsection{The size of the theory}
+
+The size of the rule set can have consequences on interpretability. Aleph induced twelve
+clauses and PyGol seventy-five, at closely comparable clause lengths, and Aleph covered
+slightly more of the holdout with its twelve than PyGol managed with all of its
+seventy-five. PyGol's clauses cover 6.8 holdout views each on average against Aleph's
+19.8 (Table~\ref{tab:theory-complexity}), so most of them describe a small number of
+cases. Each clause is as readable as any of Aleph's, but the theory has to be read as a
+whole, and seventy-five unordered and unweighted conjunctions are more than a reader can
+check against the literature, so theory size belongs alongside accuracy whenever
+interpretability is the claim.
+
+\subsection{RuleFit as a retrospective explainer}
+
+RuleFit sits between the two, and the worked example of Section~\ref{sec:worked-example}
+shows where. Its output for view 3121 is six fired rules with signed weights summing to
+$+3.007$, and the largest term, spiculated margins at $+1.217$, is the same fact Aleph's
+single clause turned on. As an account of one prediction this is as clear as the ILP
+output. The two differ in what the rules mean on their own. A RuleFit rule is a term in a
+sum rather than a sufficient condition. Its 21 rules include negatively weighted rules
+built from the absence of descriptors, the rule with the largest weight is one of these,
+and any rule's contribution can be outweighed by the others, so the model can only be
+read one prediction at a time. An Aleph clause holds for every view it covers, and the
+twelve clauses describe the model completely without reference to any input. RuleFit is
+useful for explaining individual predictions, and it can weigh evidence against the
+diagnosis, which the ILP theories cannot, but it does not produce a theory of malignancy
+that can be inspected or edited clause by clause.
+
+Two caveats apply to this section. Interpretability was assessed by the author reading
+the theories, not by a radiologist or by a measured study, and the aim asked for rules a
+radiologist can read. And the clauses that read most easily are built from descriptors a
+radiologist had already assigned, which is the subject of the next section.
+
+\section{The predictive power of radiomics}
+\label{sec:radiomics-power}
+
+Section~\ref{sec:feature-set-contribution} found that removing the radiomic features from
+any model changed its holdout balanced accuracy by at most 0.025 in either direction,
+with every confidence interval spanning zero, while removing the clinical descriptors
+cost between 0.157 and 0.222. Trained on radiomics alone, the models scored between 0.53
+and 0.60 balanced accuracy and, for the scoring models, between 0.55 and 0.60 AUC. The
+best holdout figures in the experiment came from models given no radiomics: the random
+forest and RuleFit reached 0.764 and 0.761 balanced accuracy on the five clinical columns
+(Appendix~\ref{app:holdout-all}). The radiomic block is above chance on its own, but it
+adds nothing to the descriptors.
+
+This agrees with the only published radiomics result on the same dataset.
+\citet{stefano2025}, with continuous features, wavelet and Laplacian-of-Gaussian filtered
+features and linear discriminant analysis, obtained an AUC of 62\% to 67\% for masses
+from radiomics alone. Two independent pipelines reaching the same level suggests the
+limit lies in what these images and masks can support rather than in a single choice made
+here. Four contributing reasons are considered below.
+
+\subsection{Redundancy with the clinical descriptors}
+
+Shape and margins are a radiologist's summary of the lesion's morphology on the same
+image the radiomic features were computed from, and \citet{liberman1998} show they are
+the strongest single predictors in the lexicon. The radiomic shape family measures the
+same morphology numerically, and the texture feature in PyGol's largest clause tracks
+size. A feature set that duplicates a stronger one adds nothing when both are present,
+which is the pattern of Section~\ref{sec:feature-set-contribution}, where radiomics
+helped only when it was the sole input. The result would have differed if the radiomic
+features had carried information the descriptors do not, of the kind \citet{gillies2016}
+argue a reader cannot see, and on scanned film there is little evidence that they did.
+
+\subsection{Discretisation}
+
+Every radiomic feature was cut into at most five supervised bins, every one of the
+sixteen survivors used all five, and every model was given the binned values so that the
+comparison stayed fair. A feature with a monotone relation to malignancy loses little
+from five ordered bins, as the binning of major axis length in
+Figure~\ref{fig:optbin-hist} shows, but finer structure is removed before the models see
+it. The choice kept the ILP search tractable, whereas \citet{varghese2023neuro} used one
+hundred bins. The radiomics-only scores of the baselines are therefore also bounded by a
+decision taken for the ILP systems, and continuous-valued baselines might score higher.
+\citet{stefano2025} used continuous values and did not, which limits how much of the gap
+this explains.
+
+\subsection{Extraction pipeline, images and masks}
+
+Judged against the recommendations of \citet{mariotti2025} and \citet{santinha2025},
+parts of the pipeline conform. Features were extracted with an IBSI-compliant tool and
+discretised with a fixed bin width, which both reviews prefer to a fixed bin count, at
+about 64 grey levels, inside the 30 to 130 that \citet{mariotti2025} call adequate and
+the 16 to 128 that \citet{santinha2025} report as reproducible, and the data were split
+by patient. The pipeline departs from the recommendations in five ways. No resampling to
+a common physical pixel spacing was possible, because the scanned films carry no spacing
+metadata (Section~\ref{sec:cbis-ddsm-r}) and came from several scanners at different
+institutions \citep{lee2017}, so shape features measure size in pixels of unknown and
+varying scale. Intensity was min-max normalised per image to 0 to 255, which removes
+absolute intensity information. No filtered feature classes were extracted, whereas
+\citet{stefano2025} included wavelet and Laplacian-of-Gaussian transforms. No stability
+analysis was possible, since CBIS-DDSM has no repeat acquisitions or second
+segmentations, and \citet{mariotti2025} report texture features as the least reproducible
+class. Feature selection used two fixed thresholds, $\tau = 0.1$ and $\gamma = 0.9$,
+chosen once and never tuned (Section~\ref{sec:feature-selection}), and the correlation
+filter's tie-break kept the first feature in PyRadiomics order rather than the most
+predictive one, where \citet{santinha2025} recommend shrinkage during model fitting.
+
+The images and masks add to this. CBIS-DDSM is digitised film, and its mass masks,
+although redrawn for CBIS-DDSM \citep{lee2017}, were imprecise enough that
+Section~\ref{sec:roi-exclusions} had to discard 166 mass views whose ROI overlapped
+erased pixels, and the rest were used as supplied. \citet{stefano2025} also kept the
+original segmentations, and note that earlier studies with better radiomics results on
+this dataset had re-segmented the lesions. Texture features are computed inside the mask,
+so a mask that includes surrounding tissue or excludes part of the lesion measures the
+wrong region.
+
+The parity result therefore stands, but it was obtained on a dataset whose predictive
+content is almost entirely clinical, and the readable rules draw their strength from the
+columns a radiologist filled in.
+
+\section{Summary}
+\label{sec:chapter-five-summary}
+
+The six models could not be separated on the holdout set. Aleph's intervals were narrow
+enough to establish practical equivalence with every baseline, and PyGol's with two of
+the four. All six operate at a sensitive setting on a population of flagged lesions, and
+the ILP models cannot be moved from theirs without re-induction. The theories agree with
+the BI-RADS literature where they can be read, but the clauses that read well are built
+from the radiologist's descriptors, the radiomic literals attached to them are hard to
+interpret and in the strongest case reduce to lesion size, and PyGol's seventy-five
+clauses are too many to review. RuleFit explains single predictions as clearly as either
+ILP system but does not yield a theory. The radiomic block contributed nothing beyond the
+descriptors, which agrees with the only other radiomics study on this dataset, and the
+likely causes are redundancy with the descriptors, coarse discretisation, an extraction
+pipeline that could neither resample the images nor test feature stability, and film
+images with imperfect masks.
+
+Chapter 6 evaluates the work against its objectives, states the contributions, and sets
+out the limitations that follow from these points and what a further study would need to
+change.

@@ -1,71 +1,1055 @@
-# $Id: references.bib 1789 2010-09-28 16:30:23Z jabriffa $
+% Bibliography database for the dissertation.
 
-# This file contains bibliography entries in BibTeX format. Examples are
-# provided of the more common entry types.
+@software{riguzzi_aleph_swi,
+author  = {Riguzzi, Fabrizio and Srinivasan, Ashwin},
+title   = {{A}leph: {SWI-Prolog} port},
+note    = {SWI-Prolog pack, version X.Y.Z (commit abc1234)},
+url     = {https://github.com/friguzzi/aleph}
+}
 
+@Article{data10110179,
+AUTHOR = {Sánchez-Femat, Erika and Galván-Tejada, Carlos E. and Galván-Tejada, Jorge I. and Gamboa-Rosales, Hamurabi and Luna-García, Huizilopoztli and Flores-Chaires, Luis Alberto and Saldívar-Pérez, Javier and Reveles-Martínez, Rafael and Celaya-Padilla, José M.},
+TITLE = {CBIS-DDSM-R: A Curated Radiomic Feature Dataset for Breast Cancer Classification},
+JOURNAL = {Data},
+VOLUME = {10},
+YEAR = {2025},
+NUMBER = {11},
+ARTICLE-NUMBER = {179},
+URL = {https://www.mdpi.com/2306-5729/10/11/179},
+ISSN = {2306-5729},
+ABSTRACT = {Early and accurate breast cancer detection is critical for patient outcomes. The Curated Breast Imaging Subset of the Digital Database for Screening Mammography (CBIS-DDSM) has been instrumental for computer-aided diagnosis (CAD) systems. However, the lack of a standardized preprocessing pipeline and consistent metadata has limited its utility for reproducible quantitative imaging or radiomics. This paper introduces CBIS-DDSM-R, an open-source, radiomics-ready extension of the original dataset. It provides an automated pipeline for preprocessing mammograms and extracts a standardized set of 93 radiomics features per lesion, adhering to Image Biomarker Standardisation Initiative (IBSI) guidelines using PyRadiomics. The resulting dataset combines clinical and radiomics data into a unified format, offering a robust benchmark for developing and validating reproducible radiomics models for breast cancer characterization.},
+DOI = {10.3390/data10110179}
+}
 
-@CONFERENCE{bsw10icc,
-   AUTHOR  = "Johann A. Briffa and Hans Georg Schaathun and Stephan Wesemeyer",
-   TITLE   = "An Improved Decoding Algorithm for the {Davey-MacKay} Construction",
-   BOOKTITLE = "Proc.\ {IEEE} Intern.\ Conf.\ on Commun.",
-   ADDRESS = "Cape Town, South Africa",
-   MONTH   = may # "~23--27,",
-   YEAR    = 2010
-   }
+@article{Navas-Palencia2020OptBinning,
+title     = {Optimal binning: mathematical programming formulation},
+author    = {Guillermo Navas-Palencia},
+journal   = {arXiv preprint arXiv:2001.08025},
+year      = {2020},
+eprint    = {2001.08025},
+archivePrefix = {arXiv},
+primaryClass = {cs.LG},
+volume    = {abs/2001.08025},
+url       = {http://arxiv.org/abs/2001.08025},
+}
 
-@ARTICLE{gamal,
-   AUTHOR   = "Abbas A. el Gamal and Lane A. Hemachandra and Itzhak Shperling and Victor K. Wei",
-   TITLE = "Using Simulated Annealing to Design Good Codes",
-   JOURNAL  = "IEEE Transactions on Information Theory",
-   YEAR  = 1987,
-   MONTH = jan,
-   VOLUME   = 33,
-   NUMBER   = 1,
-   PAGES = "116--123"
-   }
+@article{Navas-Palencia2021Counterfactual,
+ title = {Optimal Counterfactual Explanations for Scorecard modelling},
+ author = {Guillermo Navas-Palencia},
+ year = {2021},
+ eprint = {2104.08619},
+ archivePrefix = {arXiv},
+ primaryClass = {cs.LG},
+ volume = {abs/2104.08619},
+ url = {http://arxiv.org/abs/2104.08619},
+ }
 
-@MISC{farrell,
-   AUTHOR   = "P. G. Farrell",
-   TITLE = "Notes on Source Coding",
-   MONTH = feb,
-   YEAR  = 1992,
-   NOTE  = "University of Manchester"
-   }
+@article{liberman1998,
+  author  = {L. Liberman and A. F. Abramson and F. B. Squires and
+             J. R. Glassman and E. A. Morris and D. D. Dershaw},
+  title   = {The Breast Imaging Reporting and Data System: Positive Predictive
+             Value of Mammographic Features and Final Assessment Categories},
+  journal = {AJR American Journal of Roentgenology},
+  volume  = {171},
+  number  = {1},
+  pages   = {35--40},
+  year    = {1998},
+  doi     = {10.2214/ajr.171.1.9648759}
+}
 
-@PHDTHESIS{tunstall,
-   AUTHOR   = "B. P. Tunstall",
-   TITLE = "Synthesis of Noiseless Compression Codes",
-   SCHOOL   = "Georgia Institute of Technology",
-   YEAR  = 1968
-   }
+@article{lokaj2024,
+  author  = {Belinda Lokaj and Marie-Th{\'e}r{\`e}se Pugliese and Karen Kinkel
+             and Christian Lovis and Jérôme Schmid},
+  title   = {Barriers and Facilitators of Artificial Intelligence Conception and
+             Implementation for Breast Imaging Diagnosis in Clinical Practice:
+             A Scoping Review},
+  journal = {European Radiology},
+  volume  = {34},
+  number  = {3},
+  pages   = {2096--2109},
+  year    = {2024}
+}
 
-@BOOK{press,
-   AUTHOR   = "William H. Press and Saul A. Teukolsky and William T. Vetterling and Brian P. Flannery",
-   TITLE = "Numerical Recipes in {C}: The Art of Scientific Computing",
-   PUBLISHER   = "Cambridge Universty Press",
-   YEAR  = 1992,
-   EDITION  = "Second"
-   }
+@article{dietterich1998,
+  author  = {Thomas G. Dietterich},
+  title   = {Approximate Statistical Tests for Comparing Supervised
+             Classification Learning Algorithms},
+  journal = {Neural Computation},
+  volume  = {10},
+  number  = {7},
+  pages   = {1895--1923},
+  year    = {1998},
+  doi     = {10.1162/089976698300017197}
+}
 
-@MANUAL{netpbm,
-   AUTHOR = "Bryan Henderson",
-   TITLE = "Netpbm",
-   URL = "http://netpbm.sourceforge.net/doc/",
-   MONTH = feb # "~22nd,",
-   YEAR = 2009
-   }
+@article{mcnemar1947,
+  author  = {Quinn McNemar},
+  title   = {Note on the Sampling Error of the Difference between Correlated
+             Proportions or Percentages},
+  journal = {Psychometrika},
+  volume  = {12},
+  number  = {2},
+  pages   = {153--157},
+  year    = {1947},
+  doi     = {10.1007/BF02295996}
+}
 
-@MANUAL{cuda-pg,
-   ORGANIZATION    = "NVIDIA Corporation",
-   TITLE   = "NVIDIA CUDA Programming Guide",
-   NOTE    = "Version 2.3",
-   MONTH   = jul # "~1st,",
-   YEAR    = 2009
-   }
+%--------------------------------------------------- screening & BI-RADS
+@article{boyd2007,
+  author  = {Boyd, Norman F. and Guo, Helen and Martin, Lisa J. and Sun, Limei
+             and Stone, Jennifer and Fishell, Eve and Jong, Roberta A. and
+             Hislop, Greg and Chiarelli, Anna and Minkin, Salomon and Yaffe, Martin J.},
+  title   = {Mammographic Density and the Risk and Detection of Breast Cancer},
+  journal = {New England Journal of Medicine},
+  volume  = {356},
+  number  = {3},
+  pages   = {227--236},
+  year    = {2007},
+  doi     = {10.1056/NEJMoa062790}
+}
 
-@TECHREPORT{bw1994,
-    author = {Michael Burrows and David J. Wheeler},
-    title = {A Block-Sorting Lossless Data Compression Algorithm},
-    institution = {Digital SRC Research Report},
-    year = {1994}
+@article{bray2024,
+  author  = {Bray, Freddie and Laversanne, Mathieu and Sung, Hyuna and
+             Ferlay, Jacques and Siegel, Rebecca L. and Soerjomataram, Isabelle
+             and Jemal, Ahmedin},
+  title   = {Global Cancer Statistics 2022: {GLOBOCAN} Estimates of Incidence
+             and Mortality Worldwide for 36 Cancers in 185 Countries},
+  journal = {CA: A Cancer Journal for Clinicians},
+  volume  = {74},
+  number  = {3},
+  pages   = {229--263},
+  year    = {2024},
+  doi     = {10.3322/caac.21834}
+}
+
+@book{dorsi2013,
+  author    = {D'Orsi, Carl J. and Sickles, Edward A. and Mendelson, Ellen B.
+               and Morris, Elizabeth A.},
+  title     = {{ACR BI-RADS} Atlas: Breast Imaging Reporting and Data System},
+  edition   = {5th},
+  publisher = {American College of Radiology},
+  address   = {Reston, VA},
+  year      = {2013}
+}
+
+@article{fenton2007,
+  author  = {Fenton, Joshua J. and Taplin, Stephen H. and Carney, Patricia A.
+             and Abraham, Linn and Sickles, Edward A. and D'Orsi, Carl and
+             Berns, Eric A. and Cutter, Gary and Hendrick, R. Edward and
+             Barlow, William E. and Elmore, Joann G.},
+  title   = {Influence of Computer-Aided Detection on Performance of Screening
+             Mammography},
+  journal = {New England Journal of Medicine},
+  volume  = {356},
+  number  = {14},
+  pages   = {1399--1409},
+  year    = {2007},
+  doi     = {10.1056/NEJMoa066099}
+}
+
+@article{freeman2021,
+  author  = {Freeman, Karoline and Geppert, Julia and Stinton, Chris and
+             Todkill, Daniel and Johnson, Samantha and Clarke, Aileen and
+             Taylor-Phillips, Sian},
+  title   = {Use of Artificial Intelligence for Image Analysis in Breast Cancer
+             Screening Programmes: Systematic Review of Test Accuracy},
+  journal = {BMJ},
+  volume  = {374},
+  pages   = {n1872},
+  year    = {2021},
+  doi     = {10.1136/bmj.n1872}
+}
+
+@article{lang2023,
+  author  = {L{\aa}ng, Kristina and Josefsson, Viktoria and Larsson, Anna-Maria
+             and Larsson, Stefan and H{\"o}gberg, Charlotte and Sartor, Hanna and
+             Hofvind, Solveig and Andersson, Ingvar and Rosso, Aldana},
+  title   = {Artificial Intelligence-Supported Screen Reading Versus Standard
+             Double Reading in the {Mammography Screening with Artificial
+             Intelligence} Trial ({MASAI}): A Clinical Safety Analysis of a
+             Randomised, Controlled, Non-Inferiority, Single-Blinded, Screening
+             Accuracy Study},
+  journal = {The Lancet Oncology},
+  volume  = {24},
+  number  = {8},
+  pages   = {936--944},
+  year    = {2023},
+  doi     = {10.1016/S1470-2045(23)00298-X}
+}
+
+@article{laubysecretan2015,
+  author  = {Lauby-Secretan, B{\'e}atrice and Scoccianti, Chiara and Loomis, Dana
+             and Benbrahim-Tallaa, Lamia and Bouvard, V{\'e}ronique and
+             Bianchini, Franca and Straif, Kurt},
+  title   = {Breast-Cancer Screening --- Viewpoint of the {IARC} Working Group},
+  journal = {New England Journal of Medicine},
+  volume  = {372},
+  number  = {24},
+  pages   = {2353--2358},
+  year    = {2015},
+  doi     = {10.1056/NEJMsr1504363}
+}
+
+@article{lehman2015,
+  author  = {Lehman, Constance D. and Wellman, Robert D. and Buist, Diana S. M.
+             and Kerlikowske, Karla and Tosteson, Anna N. A. and
+             Miglioretti, Diana L.},
+  title   = {Diagnostic Accuracy of Digital Screening Mammography With and
+             Without Computer-Aided Detection},
+  journal = {JAMA Internal Medicine},
+  volume  = {175},
+  number  = {11},
+  pages   = {1828--1837},
+  year    = {2015},
+  doi     = {10.1001/jamainternmed.2015.5231}
+}
+
+@article{marmot2013,
+  author  = {Marmot, M. G. and Altman, D. G. and Cameron, D. A. and
+             Dewar, J. A. and Thompson, S. G. and Wilcox, M.},
+  title   = {The Benefits and Harms of Breast Cancer Screening: An Independent
+             Review},
+  journal = {British Journal of Cancer},
+  volume  = {108},
+  number  = {11},
+  pages   = {2205--2240},
+  year    = {2013},
+  doi     = {10.1038/bjc.2013.177}
+}
+
+@article{mckinney2020,
+  author  = {McKinney, Scott Mayer and Sieniek, Marcin and Godbole, Varun and
+             Godwin, Jonathan and Antropova, Natasha and Ashrafian, Hutan and
+             Back, Trevor and Chesus, Mary and Corrado, Greg S. and
+             Darzi, Ara and Etemadi, Mozziyar and Garcia-Vicente, Florencia and
+             Gilbert, Fiona J. and Halling-Brown, Mark and Hassabis, Demis and
+             others},
+  title   = {International Evaluation of an {AI} System for Breast Cancer
+             Screening},
+  journal = {Nature},
+  volume  = {577},
+  number  = {7788},
+  pages   = {89--94},
+  year    = {2020},
+  doi     = {10.1038/s41586-019-1799-6}
+}
+
+@article{rodriguezruiz2019,
+  author  = {Rodriguez-Ruiz, Alejandro and L{\aa}ng, Kristina and
+             Gubern-Merida, Albert and Broeders, Mireille and Gennaro, Gisella
+             and Clauser, Paola and Helbich, Thomas H. and Chevalier, Margarita
+             and Tan, Tao and Mertelmeier, Thomas and Wallis, Matthew G. and
+             Andersson, Ingvar and Zackrisson, Sophia and Mann, Ritse M. and
+             Sechopoulos, Ioannis},
+  title   = {Stand-Alone Artificial Intelligence for Breast Cancer Detection in
+             Mammography: Comparison With 101 Radiologists},
+  journal = {JNCI: Journal of the National Cancer Institute},
+  volume  = {111},
+  number  = {9},
+  pages   = {916--922},
+  year    = {2019},
+  doi     = {10.1093/jnci/djy222}
+}
+
+%--------------------------------------------------- radiomics
+@article{aerts2014,
+  author  = {Aerts, Hugo J. W. L. and Velazquez, Emmanuel Rios and
+             Leijenaar, Ralph T. H. and Parmar, Chintan and Grossmann, Patrick
+             and Carvalho, Sara and Bussink, Johan and Monshouwer, Ren{\'e} and
+             Haibe-Kains, Benjamin and Rietveld, Derek and Hoebers, Frank and
+             Rietbergen, Michelle M. and Leemans, C. Ren{\'e} and
+             Dekker, Andre and Quackenbush, John and Gillies, Robert J. and
+             Lambin, Philippe},
+  title   = {Decoding Tumour Phenotype by Noninvasive Imaging Using a
+             Quantitative Radiomics Approach},
+  journal = {Nature Communications},
+  volume  = {5},
+  pages   = {4006},
+  year    = {2014},
+  doi     = {10.1038/ncomms5006}
+}
+
+@article{gillies2016,
+  author  = {Gillies, Robert J. and Kinahan, Paul E. and Hricak, Hedvig},
+  title   = {Radiomics: Images Are More than Pictures, They Are Data},
+  journal = {Radiology},
+  volume  = {278},
+  number  = {2},
+  pages   = {563--577},
+  year    = {2016},
+  doi     = {10.1148/radiol.2015151169}
+}
+
+@article{lambin2012,
+  author  = {Lambin, Philippe and Rios-Velazquez, Emmanuel and Leijenaar, Ralph
+             and Carvalho, Sara and van Stiphout, Ruud G. P. M. and
+             Granton, Patrick and Zegers, Catharina M. L. and Gillies, Robert
+             and Boellard, Ronald and Dekker, Andr{\'e} and Aerts, Hugo J. W. L.},
+  title   = {Radiomics: Extracting More Information from Medical Images Using
+             Advanced Feature Analysis},
+  journal = {European Journal of Cancer},
+  volume  = {48},
+  number  = {4},
+  pages   = {441--446},
+  year    = {2012},
+  doi     = {10.1016/j.ejca.2011.11.036}
+}
+
+@article{rizzo2018,
+  author  = {Rizzo, Stefania and Botta, Francesca and Raimondi, Sara and
+             Origgi, Daniela and Fanciullo, Cristiana and Morganti, Alessio
+             Giuseppe and Bellomi, Massimo},
+  title   = {Radiomics: The Facts and the Challenges of Image Analysis},
+  journal = {European Radiology Experimental},
+  volume  = {2},
+  number  = {1},
+  pages   = {36},
+  year    = {2018},
+  doi     = {10.1186/s41747-018-0068-z}
+}
+
+@article{zwanenburg2020,
+  author  = {Zwanenburg, Alex and Valli{\`e}res, Martin and Abdalah, Mahmoud A.
+             and Aerts, Hugo J. W. L. and Andrearczyk, Vincent and Apte, Aditya
+             and Ashrafinia, Saeed and Bakas, Spyridon and Beukinga, Roelof J.
+             and Boellaard, Ronald and others},
+  title   = {The Image Biomarker Standardization Initiative: Standardized
+             Quantitative Radiomics for High-Throughput Image-Based
+             Phenotyping},
+  journal = {Radiology},
+  volume  = {295},
+  number  = {2},
+  pages   = {328--338},
+  year    = {2020},
+  doi     = {10.1148/radiol.2020191145}
+}
+
+@article{griethuysen2017,
+  author  = {van Griethuysen, Joost J. M. and Fedorov, Andriy and
+             Parmar, Chintan and Hosny, Ahmed and Aucoin, Nicole and
+             Narayan, Vivek and Beets-Tan, Regina G. H. and
+             Fillion-Robin, Jean-Christophe and Pieper, Steve and
+             Aerts, Hugo J. W. L.},
+  title   = {Computational Radiomics System to Decode the Radiographic
+             Phenotype},
+  journal = {Cancer Research},
+  volume  = {77},
+  number  = {21},
+  pages   = {e104--e107},
+  year    = {2017},
+  doi     = {10.1158/0008-5472.CAN-17-0339}
+}
+
+@article{wang2025,
+  author  = {Wang, Yixin and Hu, Zongtao and Wang, Hongzhi},
+  title   = {The Clinical Implications and Interpretability of Computational
+             Medical Imaging (Radiomics) in Brain Tumors},
+  journal = {Insights into Imaging},
+  volume  = {16},
+  number  = {1},
+  year    = {2025},
+  doi     = {10.1186/s13244-025-01950-6}
+}
+
+@article{parmar2015,
+  author  = {Parmar, Chintan and Grossmann, Patrick and Bussink, Johan and
+             Lambin, Philippe and Aerts, Hugo J. W. L.},
+  title   = {Machine Learning Methods for Quantitative Radiomic Biomarkers},
+  journal = {Scientific Reports},
+  volume  = {5},
+  pages   = {13087},
+  year    = {2015},
+  doi     = {10.1038/srep13087}
+}
+
+@article{zhang2017,
+  author  = {Zhang, Yucheng and Oikonomou, Anastasia and Wong, Alexander and
+             Haider, Masoom A. and Khalvati, Farzad},
+  title   = {Radiomics-Based Prognosis Analysis for Non-Small Cell Lung Cancer},
+  journal = {Scientific Reports},
+  volume  = {7},
+  pages   = {46349},
+  year    = {2017},
+  doi     = {10.1038/srep46349}
+}
+
+@article{santinha2025,
+  author  = {Santinha, Jo{\~a}o and Pinto dos Santos, Daniel and Laqua, Fabian
+             and Visser, Jacob J. and Groot Lipman, Kevin B. W. and
+             Dietzel, Matthias and Kotter, Elmar and Element, Luis and
+             Klontzas, Michail E. and Cuocolo, Renato and
+             Gitto, Salvatore and Akinci D'Antonoli, Tugba},
+  title   = {{ESR} Essentials: Radiomics---Practice Recommendations by the
+             {European Society of Medical Imaging Informatics}},
+  journal = {European Radiology},
+  volume  = {35},
+  number  = {3},
+  pages   = {1122--1132},
+  year    = {2025},
+  doi     = {10.1007/s00330-024-11093-9}
+}
+
+@article{stefano2025,
+  author  = {Stefano, Alessandro and Bini, Fabiano and Giovagnoli, Eleonora and
+             Dimarco, Mariangela and Lauciello, Nicol{\`o} and
+             Narbonese, Daniela and Pasini, Giovanni and Marinozzi, Franco and
+             Russo, Giorgio and D'Angelo, Ildebrando},
+  title   = {Comparative Evaluation of Machine Learning-Based Radiomics and
+             Deep Learning for Breast Lesion Classification in Mammography},
+  journal = {Diagnostics},
+  volume  = {15},
+  number  = {8},
+  pages   = {953},
+  year    = {2025},
+  doi     = {10.3390/diagnostics15080953}
+}
+
+@incollection{lauciello2026,
+  author    = {Lauciello, Nicol{\`o} and Pasini, Giovanni and Russo, Giorgio and
+               Marinozzi, Franco and Bini, Fabiano and Stefano, Alessandro},
+  title     = {Machine Learning in Mammography Classification: A
+               Radiomics-Based Evaluation and Developments},
+  booktitle = {Lecture Notes in Computer Science},
+  pages     = {199--209},
+  publisher = {Springer Nature Switzerland},
+  year      = {2026},
+  doi       = {10.1007/978-3-032-11317-7_17}
+}
+
+%--------------------------------------------------- mammography datasets
+@article{logan2023,
+  author  = {Logan, Joe and Kennedy, Paul J. and Catchpoole, Daniel},
+  title   = {A Review of the Machine Learning Datasets in Mammography, Their
+             Adherence to the {FAIR} Principles and the Outlook for the Future},
+  journal = {Scientific Data},
+  volume  = {10},
+  pages   = {595},
+  year    = {2023},
+  doi     = {10.1038/s41597-023-02430-6}
+}
+
+@article{hallingbrown2021,
+  author  = {Halling-Brown, Mark D. and Warren, Lucy M. and Ward, Dominic and
+             Lewis, Emma and Mackenzie, Alistair and Wallis, Matthew G. and
+             Wilkinson, Louise S. and Given-Wilson, Rosalind M. and
+             McAvinchey, Rita and Young, Kenneth C.},
+  title   = {{OPTIMAM} Mammography Image Database: A Large-Scale Resource of
+             Mammography Images and Clinical Data},
+  journal = {Radiology: Artificial Intelligence},
+  volume  = {3},
+  number  = {1},
+  pages   = {e200103},
+  year    = {2021},
+  doi     = {10.1148/ryai.2020200103}
+}
+
+@article{moreira2012,
+  author  = {Moreira, In{\^e}s C. and Amaral, Igor and Domingues, In{\^e}s and
+             Cardoso, Ant{\'o}nio and Cardoso, Maria Jo{\~a}o and
+             Cardoso, Jaime S.},
+  title   = {{INbreast}: Toward a Full-Field Digital Mammographic Database},
+  journal = {Academic Radiology},
+  volume  = {19},
+  number  = {2},
+  pages   = {236--248},
+  year    = {2012},
+  doi     = {10.1016/j.acra.2011.09.014}
+}
+
+@article{cai2023,
+  author  = {Cai, Hongmin and Wang, Jinhua and Dan, Tingting and Li, Jiao and
+             Fan, Zhihao and Yi, Weiting and Cui, Chunyan and Jiang, Xinhua and
+             Li, Li},
+  title   = {An Online Mammography Database with Biopsy Confirmed Types},
+  journal = {Scientific Data},
+  volume  = {10},
+  pages   = {123},
+  year    = {2023},
+  doi     = {10.1038/s41597-023-02025-1}
+}
+
+@article{garrucho2025,
+  author  = {Garrucho, Lidia and Kushibar, Kaisar and Reidel, Claire-Anne and
+             Joshi, Smriti and Osuala, Richard and others},
+  title   = {A Large-Scale Multicenter Breast Cancer {DCE-MRI} Benchmark
+             Dataset with Expert Segmentations},
+  journal = {Scientific Data},
+  volume  = {12},
+  pages   = {453},
+  year    = {2025},
+  doi     = {10.1038/s41597-025-04707-4}
+}
+
+@article{lee2017,
+  author  = {Lee, Rebecca Sawyer and Gimenez, Francisco and Hoogi, Assaf and
+             Miyake, Kanae Kawai and Gorovoy, Mia and Rubin, Daniel L.},
+  title   = {A Curated Mammography Data Set for Use in Computer-Aided Detection
+             and Diagnosis Research},
+  journal = {Scientific Data},
+  volume  = {4},
+  pages   = {170177},
+  year    = {2017},
+  doi     = {10.1038/sdata.2017.177}
+}
+
+@article{galloway1975,
+  author  = {Galloway, Mary M.},
+  title   = {Texture Analysis Using Gray Level Run Lengths},
+  journal = {Computer Graphics and Image Processing},
+  volume  = {4},
+  number  = {2},
+  pages   = {172--179},
+  year    = {1975},
+  doi     = {10.1016/S0146-664X(75)80008-6}
+}
+
+@book{shapiro2005,
+  author    = {Shapiro, Howard M.},
+  title     = {Practical Flow Cytometry},
+  edition   = {4th},
+  publisher = {John Wiley \& Sons},
+  address   = {Hoboken, NJ},
+  year      = {2005},
+  doi       = {10.1002/0471722731}
+}
+
+%--------------------------------------------------- inductive logic programming
+@article{muggleton1991,
+  author  = {Muggleton, Stephen},
+  title   = {Inductive Logic Programming},
+  journal = {New Generation Computing},
+  volume  = {8},
+  number  = {4},
+  pages   = {295--318},
+  year    = {1991},
+  doi     = {10.1007/BF03037089}
+}
+
+@article{muggleton1994,
+  author  = {Muggleton, Stephen and De Raedt, Luc},
+  title   = {Inductive Logic Programming: Theory and Methods},
+  journal = {The Journal of Logic Programming},
+  volume  = {19--20},
+  pages   = {629--679},
+  year    = {1994},
+  doi     = {10.1016/0743-1066(94)90035-3}
+}
+
+@article{muggleton1995,
+  author  = {Muggleton, Stephen},
+  title   = {Inverse Entailment and {Progol}},
+  journal = {New Generation Computing},
+  volume  = {13},
+  number  = {3--4},
+  pages   = {245--286},
+  year    = {1995},
+  doi     = {10.1007/BF03037227}
+}
+
+@article{cropper2022,
+  author  = {Cropper, Andrew and Duman{\v{c}}i{\'c}, Sebastijan},
+  title   = {Inductive Logic Programming at 30: A New Introduction},
+  journal = {Journal of Artificial Intelligence Research},
+  volume  = {74},
+  pages   = {765--850},
+  year    = {2022},
+  doi     = {10.1613/jair.1.13507}
+}
+
+@article{king1996,
+  author  = {King, Ross D. and Muggleton, Stephen H. and Srinivasan, Ashwin and
+             Sternberg, Michael J. E.},
+  title   = {Structure-Activity Relationships Derived by Machine Learning: The
+             Use of Atoms and Their Bond Connectivities to Predict
+             Mutagenicity by Inductive Logic Programming},
+  journal = {Proceedings of the National Academy of Sciences},
+  volume  = {93},
+  number  = {1},
+  pages   = {438--442},
+  year    = {1996},
+  doi     = {10.1073/pnas.93.1.438}
+}
+
+@article{king2004,
+  author  = {King, Ross D. and Whelan, Kenneth E. and Jones, Ffion M. and
+             Reiser, Philip G. K. and Bryant, Christopher H. and
+             Muggleton, Stephen H. and Kell, Douglas B. and Oliver, Stephen G.},
+  title   = {Functional Genomic Hypothesis Generation and Experimentation by a
+             Robot Scientist},
+  journal = {Nature},
+  volume  = {427},
+  number  = {6971},
+  pages   = {247--252},
+  year    = {2004},
+  doi     = {10.1038/nature02236}
+}
+
+@article{srinivasan1996,
+  author  = {Srinivasan, Ashwin and Muggleton, Stephen H. and
+             Sternberg, Michael J. E. and King, Ross D.},
+  title   = {Theories for Mutagenicity: A Study in First-Order and
+             Feature-Based Induction},
+  journal = {Artificial Intelligence},
+  volume  = {85},
+  number  = {1--2},
+  pages   = {277--299},
+  year    = {1996},
+  doi     = {10.1016/0004-3702(95)00122-0}
+}
+
+@article{srinivasan1999,
+  author  = {Srinivasan, Ashwin and Camacho, Rui},
+  title   = {Numerical Reasoning with an {ILP} System Capable of Lazy
+             Evaluation and Customised Search},
+  journal = {The Journal of Logic Programming},
+  volume  = {40},
+  number  = {2--3},
+  pages   = {185--213},
+  year    = {1999},
+  doi     = {10.1016/S0743-1066(99)00018-7}
+}
+
+@techreport{srinivasan2001,
+  author      = {Srinivasan, Ashwin},
+  title       = {The {Aleph} Manual},
+  institution = {Machine Learning at the Computing Laboratory, Oxford University},
+  year        = {2001},
+  url         = {https://www.cs.ox.ac.uk/activities/programinduction/Aleph/aleph.html}
+}
+
+@article{hocquette2023,
+  author  = {Hocquette, C{\'e}line and Cropper, Andrew},
+  title   = {Relational Program Synthesis with Numerical Reasoning},
+  journal = {Proceedings of the {AAAI} Conference on Artificial Intelligence},
+  volume  = {37},
+  number  = {5},
+  pages   = {6425--6433},
+  year    = {2023},
+  doi     = {10.1609/aaai.v37i5.25790}
+}
+
+@incollection{varghese2024,
+  author    = {Varghese, Dany and Barroso-Bergada, Didac and Bohan, David A.
+               and Tamaddoni-Nezhad, Alireza},
+  title     = {Efficient Abductive Learning of Microbial Interactions Using
+               Meta Inverse Entailment},
+  booktitle = {Inductive Logic Programming ({ILP} 2022)},
+  series    = {Lecture Notes in Computer Science},
+  pages     = {127--141},
+  publisher = {Springer},
+  year      = {2024},
+  doi       = {10.1007/978-3-031-55630-2_10}
+}
+
+@incollection{varghese2023neuro,
+  author    = {Varghese, Dany and Bauer, Roman and Tamaddoni-Nezhad, Alireza},
+  title     = {Few-Shot Learning of Diagnostic Rules for Neurodegenerative
+               Diseases Using Inductive Logic Programming},
+  booktitle = {Lecture Notes in Computer Science},
+  pages     = {109--123},
+  publisher = {Springer},
+  year      = {2023},
+  doi       = {10.1007/978-3-031-49299-0_8}
+}
+
+@incollection{varghese2023plant,
+  author    = {Varghese, Dany and Patel, Uzma and Krause, Paul and
+               Tamaddoni-Nezhad, Alireza},
+  title     = {Few-Shot Learning for Plant Disease Classification Using {ILP}},
+  booktitle = {Communications in Computer and Information Science},
+  pages     = {321--336},
+  publisher = {Springer},
+  year      = {2023},
+  doi       = {10.1007/978-3-031-35641-4_26}
+}
+
+@incollection{cyrus2026,
+  author    = {Cyrus, Daniel and Varghese, Dany and Tamaddoni-Nezhad, Alireza},
+  title     = {An Inductive Logic Programming Approach for Feature-Range
+               Discovery},
+  booktitle = {Learning and Reasoning: {IJCLR} 2024 and {ILP} 2024},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {16059},
+  pages     = {203--217},
+  publisher = {Springer Nature Switzerland},
+  year      = {2026},
+  doi       = {10.1007/978-3-032-09087-4_14},
+  note      = {Published online 21 November 2025}
+}
+
+@article{wielemaker2012,
+  author  = {Wielemaker, Jan and Schrijvers, Tom and Triska, Markus and
+             Lager, Torbj{\"o}rn},
+  title   = {{SWI-Prolog}},
+  journal = {Theory and Practice of Logic Programming},
+  volume  = {12},
+  number  = {1--2},
+  pages   = {67--96},
+  year    = {2012},
+  doi     = {10.1017/S1471068411000494}
+}
+
+%--------------------------------------------------- machine learning
+@article{breiman2001,
+  author  = {Breiman, Leo},
+  title   = {Random Forests},
+  journal = {Machine Learning},
+  volume  = {45},
+  number  = {1},
+  pages   = {5--32},
+  year    = {2001},
+  doi     = {10.1023/A:1010933404324}
+}
+
+@article{cortes1995,
+  author  = {Cortes, Corinna and Vapnik, Vladimir},
+  title   = {Support-Vector Networks},
+  journal = {Machine Learning},
+  volume  = {20},
+  number  = {3},
+  pages   = {273--297},
+  year    = {1995},
+  doi     = {10.1007/BF00994018}
+}
+
+@article{friedman2001,
+  author  = {Friedman, Jerome H.},
+  title   = {Greedy Function Approximation: A Gradient Boosting Machine},
+  journal = {The Annals of Statistics},
+  volume  = {29},
+  number  = {5},
+  pages   = {1189--1232},
+  year    = {2001},
+  doi     = {10.1214/aos/1013203451}
+}
+
+@article{friedman2008,
+  author  = {Friedman, Jerome H. and Popescu, Bogdan E.},
+  title   = {Predictive Learning via Rule Ensembles},
+  journal = {The Annals of Applied Statistics},
+  volume  = {2},
+  number  = {3},
+  pages   = {916--954},
+  year    = {2008},
+  doi     = {10.1214/07-AOAS148}
+}
+
+@inproceedings{prokhorenkova2018,
+  author    = {Prokhorenkova, Liudmila and Gusev, Gleb and Vorobev, Aleksandr
+               and Dorogush, Anna Veronika and Gulin, Andrey},
+  title     = {{CatBoost}: Unbiased Boosting with Categorical Features},
+  booktitle = {Advances in Neural Information Processing Systems 31
+               ({NeurIPS} 2018)},
+  year      = {2018},
+  eprint    = {1706.09516},
+  archivePrefix = {arXiv},
+  url       = {https://arxiv.org/abs/1706.09516}
+}
+
+@article{pedregosa2011,
+  author  = {Pedregosa, Fabian and Varoquaux, Ga{\"e}l and Gramfort, Alexandre
+             and Michel, Vincent and Thirion, Bertrand and Grisel, Olivier and
+             Blondel, Mathieu and Prettenhofer, Peter and Weiss, Ron and
+             Dubourg, Vincent and Vanderplas, Jake and Passos, Alexandre and
+             Cournapeau, David and Brucher, Matthieu and Perrot, Matthieu and
+             Duchesnay, {\'E}douard},
+  title   = {Scikit-learn: Machine Learning in {Python}},
+  journal = {Journal of Machine Learning Research},
+  volume  = {12},
+  pages   = {2825--2830},
+  year    = {2011}
+}
+
+@inproceedings{buitinck2013,
+  author    = {Buitinck, Lars and Louppe, Gilles and Blondel, Mathieu and
+               Pedregosa, Fabian and Mueller, Andreas and Grisel, Olivier and
+               Niculae, Vlad and Prettenhofer, Peter and Gramfort, Alexandre and
+               Grobler, Jaques and Layton, Robert and Vanderplas, Jake and
+               Joly, Arnaud and Holt, Brian and Varoquaux, Ga{\"e}l},
+  title     = {{API} Design for Machine Learning Software: Experiences from the
+               Scikit-Learn Project},
+  booktitle = {{ECML PKDD} Workshop: Languages for Data Mining and Machine
+               Learning},
+  pages     = {108--122},
+  year      = {2013},
+  eprint    = {1309.0238},
+  archivePrefix = {arXiv},
+  url       = {https://arxiv.org/abs/1309.0238}
+}
+
+@article{singh2021,
+  author  = {Singh, Chandan and Nasseri, Keyan and Tan, Yan Shuo and
+             Tang, Tiffany and Yu, Bin},
+  title   = {imodels: A {Python} Package for Fitting Interpretable Models},
+  journal = {Journal of Open Source Software},
+  volume  = {6},
+  number  = {61},
+  pages   = {3192},
+  year    = {2021},
+  doi     = {10.21105/joss.03192}
+}
+
+@article{geirhos2020,
+  author  = {Geirhos, Robert and Jacobsen, J{\"o}rn-Henrik and
+             Michaelis, Claudio and Zemel, Richard and Brendel, Wieland and
+             Bethge, Matthias and Wichmann, Felix A.},
+  title   = {Shortcut Learning in Deep Neural Networks},
+  journal = {Nature Machine Intelligence},
+  volume  = {2},
+  number  = {11},
+  pages   = {665--673},
+  year    = {2020},
+  doi     = {10.1038/s42256-020-00257-z}
+}
+
+%--------------------------------------------------- discretisation
+@inproceedings{fayyad1993,
+  author    = {Fayyad, Usama M. and Irani, Keki B.},
+  title     = {Multi-Interval Discretization of Continuous-Valued Attributes
+               for Classification Learning},
+  booktitle = {Proceedings of the 13th International Joint Conference on
+               Artificial Intelligence ({IJCAI}-93)},
+  volume    = {2},
+  pages     = {1022--1027},
+  publisher = {Morgan Kaufmann},
+  year      = {1993}
+}
+
+@incollection{dougherty1995,
+  author    = {Dougherty, James and Kohavi, Ron and Sahami, Mehran},
+  title     = {Supervised and Unsupervised Discretization of Continuous
+               Features},
+  booktitle = {Machine Learning Proceedings 1995},
+  pages     = {194--202},
+  publisher = {Morgan Kaufmann},
+  year      = {1995},
+  doi       = {10.1016/B978-1-55860-377-6.50032-3}
+}
+
+@inproceedings{heath2001,
+  author    = {Heath, Michael and Bowyer, Kevin and Kopans, Daniel and
+               Moore, Richard and Kegelmeyer, W. Philip},
+  title     = {The Digital Database for Screening Mammography},
+  booktitle = {Proceedings of the Fifth International Workshop on Digital
+               Mammography},
+  pages     = {212--218},
+  publisher = {Medical Physics Publishing},
+  year      = {2001}
+}
+
+@software{pyswip,
+  author    = {Tekol, Yüce and {contributors}},
+  title     = {{PySwip}: {Python} -- {SWI-Prolog} bridge},
+  year      = {2020},
+  version   = {0.2.10},
+  url       = {https://github.com/yuce/pyswip}
+}
+
+@software{janus,
+  author    = {{SWI-Prolog contributors}},
+  title     = {{janus}: bi-directional {Python} interface for {SWI-Prolog}},
+  note      = {SWI-Prolog package \texttt{packages-swipy}},
+  url       = {https://github.com/SWI-Prolog/packages-swipy}
+}
+
+@article{mariotti2025,
+  author  = {Mariotti, Francesco and Agostini, Andrea and
+             Borgheresi, Alessandra and Marchegiani, Marzia and
+             Zannotti, Alice and Giacomelli, Gloria and Pierpaoli, Luca and
+             Tola, Elisabetta and Galiffa, Elena and Giovagnoni, Andrea},
+  title   = {Insights into Radiomics: A Comprehensive Review for Beginners},
+  journal = {Clinical and Translational Oncology},
+  volume  = {27},
+  number  = {11},
+  pages   = {4091--4102},
+  year    = {2025},
+  doi     = {10.1007/s12094-025-03939-5}
+}
+
+@incollection{fayyad1996,
+  author    = {Fayyad, Usama M. and Piatetsky-Shapiro, Gregory and
+               Smyth, Padhraic},
+  title     = {From Data Mining to Knowledge Discovery: An Overview},
+  booktitle = {Advances in Knowledge Discovery and Data Mining},
+  editor    = {Fayyad, Usama M. and Piatetsky-Shapiro, Gregory and
+               Smyth, Padhraic and Uthurusamy, Ramasamy},
+  pages     = {1--34},
+  publisher = {{AAAI} Press / {MIT} Press},
+  year      = {1996}
+}
+
+@misc{hamilton_kdd,
+  author       = {Hamilton, Howard J.},
+  title        = {The {KDD} Process/Overview},
+  howpublished = {{CS}831 Knowledge Discovery in Databases course notes,
+                  Department of Computer Science, University of Regina},
+  year         = {2012},
+  url          = {https://www2.cs.uregina.ca/~dbd/cs831/notes/kdd/1_kdd.html},
+  note         = {Accessed 7 September 2026}
+}
+
+@article{clark2013,
+  author  = {Clark, Kenneth and Vendt, Bruce and Smith, Kirk and Freymann, John and
+             Kirby, Justin and Koppel, Paul and Moore, Stephen and Phillips, Stanley and
+             Maffitt, David and Pringle, Michael and Tarbox, Lawrence and Prior, Fred},
+  title   = {The Cancer Imaging Archive ({TCIA}): Maintaining and Operating a
+             Public Information Repository},
+  journal = {Journal of Digital Imaging},
+  volume  = {26},
+  number  = {6},
+  pages   = {1045--1057},
+  year    = {2013},
+  doi     = {10.1007/s10278-013-9622-7}
+}
+
+@misc{lee2016tcia,
+  author       = {Sawyer-Lee, Rebecca and Gimenez, Francisco and Hoogi, Assaf and
+                  Rubin, Daniel},
+  title        = {Curated Breast Imaging Subset of Digital Database for Screening
+                  Mammography ({CBIS-DDSM})},
+  year         = {2016},
+  howpublished = {Data set, The Cancer Imaging Archive},
+  doi          = {10.7937/K9/TCIA.2016.7O02S9CY},
+  note         = {\doi{10.7937/K9/TCIA.2016.7O02S9CY}. Licensed under
+                  {CC} {BY} 3.0. Accessed 7 September 2026}
+}
+
+@article{beam1996,
+  author  = {Beam, Craig A. and Layde, Peter M. and Sullivan, Daniel C.},
+  title   = {Variability in the Interpretation of Screening Mammograms by
+             {US} Radiologists: Findings from a National Sample},
+  journal = {Archives of Internal Medicine},
+  volume  = {156},
+  number  = {2},
+  pages   = {209--213},
+  year    = {1996},
+  doi     = {10.1001/archinte.1996.00440020119016}
+}
+
+@article{elmore2009,
+  author  = {Elmore, Joann G. and Jackson, Sara L. and Abraham, Linn and
+             Miglioretti, Diana L. and Carney, Patricia A. and
+             Geller, Berta M. and Yankaskas, Bonnie C. and
+             Kerlikowske, Karla and Onega, Tracy and Rosenberg, Robert D. and
+             Sickles, Edward A. and Buist, Diana S. M.},
+  title   = {Variability in Interpretive Performance at Screening Mammography
+             and Radiologists' Characteristics Associated with Accuracy},
+  journal = {Radiology},
+  volume  = {253},
+  number  = {3},
+  pages   = {641--651},
+  year    = {2009},
+  doi     = {10.1148/radiol.2533082308}
+}
+
+@article{efron1979,
+  author  = {Efron, Bradley},
+  title   = {Bootstrap Methods: Another Look at the Jackknife},
+  journal = {The Annals of Statistics},
+  volume  = {7},
+  number  = {1},
+  pages   = {1--26},
+  year    = {1979},
+  doi     = {10.1214/aos/1176344552}
+}
+
+@book{efron1993,
+  author    = {Efron, Bradley and Tibshirani, Robert J.},
+  title     = {An Introduction to the Bootstrap},
+  series    = {Monographs on Statistics and Applied Probability},
+  volume    = {57},
+  publisher = {Chapman \& Hall/CRC},
+  address   = {New York},
+  year      = {1993}
+}
+
+@book{davison1997,
+  author    = {Davison, A. C. and Hinkley, D. V.},
+  title     = {Bootstrap Methods and Their Application},
+  series    = {Cambridge Series in Statistical and Probabilistic Mathematics},
+  publisher = {Cambridge University Press},
+  address   = {Cambridge},
+  year      = {1997},
+  doi       = {10.1017/CBO9780511802843}
+}
+
+@article{field2007,
+  author  = {Field, Christopher A. and Welsh, A. H.},
+  title   = {Bootstrapping Clustered Data},
+  journal = {Journal of the Royal Statistical Society: Series B (Statistical
+             Methodology)},
+  volume  = {69},
+  number  = {3},
+  pages   = {369--390},
+  year    = {2007},
+  doi     = {10.1111/j.1467-9868.2007.00593.x}
+}
+
+@article{carpenter2000,
+  author  = {Carpenter, James and Bithell, John},
+  title   = {Bootstrap Confidence Intervals: When, Which, What? A Practical
+             Guide for Medical Statisticians},
+  journal = {Statistics in Medicine},
+  volume  = {19},
+  number  = {9},
+  pages   = {1141--1164},
+  year    = {2000},
+  doi     = {10.1002/(SICI)1097-0258(20000515)19:9<1141::AID-SIM479>3.0.CO;2-F}
+}
+
+@article{altman1994sens,
+  author  = {Altman, Douglas G. and Bland, J. Martin},
+  title   = {Diagnostic Tests 1: Sensitivity and Specificity},
+  journal = {BMJ},
+  volume  = {308},
+  number  = {6943},
+  pages   = {1552},
+  year    = {1994},
+  doi     = {10.1136/bmj.308.6943.1552}
+}
+
+@article{altman1994ppv,
+  author  = {Altman, Douglas G. and Bland, J. Martin},
+  title   = {Diagnostic Tests 2: Predictive Values},
+  journal = {BMJ},
+  volume  = {309},
+  number  = {6947},
+  pages   = {102},
+  year    = {1994},
+  doi     = {10.1136/bmj.309.6947.102}
+}
+
+@article{hanley1982,
+  author  = {Hanley, James A. and McNeil, Barbara J.},
+  title   = {The Meaning and Use of the Area under a Receiver Operating
+             Characteristic ({ROC}) Curve},
+  journal = {Radiology},
+  volume  = {143},
+  number  = {1},
+  pages   = {29--36},
+  year    = {1982},
+  doi     = {10.1148/radiology.143.1.7063747}
+}
+
+@inproceedings{brodersen2010,
+  author    = {Brodersen, Kay Henning and Ong, Cheng Soon and Stephan, Klaas Enno
+               and Buhmann, Joachim M.},
+  title     = {The Balanced Accuracy and Its Posterior Distribution},
+  booktitle = {2010 20th International Conference on Pattern Recognition},
+  pages     = {3121--3124},
+  year      = {2010},
+  doi       = {10.1109/ICPR.2010.764}
+}
+
+@inproceedings{chaghazardi2023,
+  author    = {Chaghazardi, Zahra and Fallah, Saber and Tamaddoni-Nezhad, Alireza},
+  title     = {Explainable and Trustworthy Traffic Sign Detection for Safe Autonomous
+               Driving: An Inductive Logic Programming Approach},
+  booktitle = {Proceedings of the 39th International Conference on Logic Programming
+               ({ICLP} 2023)},
+  series    = {Electronic Proceedings in Theoretical Computer Science},
+  volume    = {385},
+  pages     = {201--212},
+  year      = {2023},
+  doi       = {10.4204/EPTCS.385.21}
 }

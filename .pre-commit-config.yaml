@@ -30,3 +30,18 @@ repos:
         language: system
         types: [file, python]
         pass_filenames: false
+
+  - repo: local
+    hooks:
+      - id: latexindent
+        name: latexindent (wrap LaTeX prose)
+        # PERL5LIB is set here
+        entry: bash -c 'export PERL5LIB="$HOME/perl5/lib/perl5:$PERL5LIB"; exec latexindent -m -l report/.latexindent.yaml -c /tmp -s -w "$@"' --
+        language: system
+        files: ^report/.*\.tex$
+
+      - id: chktex
+        name: chktex (LaTeX lint)
+        entry: chktex -q -I0 -l report/.chktexrc
+        language: system
+        files: ^report/.*\.tex$

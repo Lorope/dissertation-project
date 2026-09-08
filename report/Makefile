@@ -2,7 +2,7 @@
 
 TARGET  := main_updated
 OUTDIR  := out_dir
-LATEXMK := latexmk -pdf -outdir=$(OUTDIR) -interaction=nonstopmode -halt-on-error
+LATEXMK := latexmk -pdf -synctex=1 -outdir=$(OUTDIR) -interaction=nonstopmode -halt-on-error
 
 .PHONY: all watch clean archive
 
@@ -17,4 +17,4 @@ clean:
 
 archive: all
 	rm -f archive.zip
-	zip -r archive.zip Figures/ Makefile *.tex *.bib $(OUTDIR)/$(TARGET).pdf
+	zip -r archive.zip assets/ Makefile *.tex *.bib $(OUTDIR)/$(TARGET).pdf
